@@ -3,6 +3,7 @@
 namespace GUI
 {
 	Character::Character(void)
+		: m_character('\0')
 	{
 		m_pointsVec.clear();
 	}

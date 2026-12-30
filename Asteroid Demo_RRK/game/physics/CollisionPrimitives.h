@@ -1,10 +1,10 @@
 #pragma once
 
-#include "..\..\common\utils\MathLib.h"
+#include "../../common/utils/MathLib.h"
 
 using namespace MathLib;
 
-static const enum PrimitiveType
+enum PrimitiveType
 {
 	NO_TYPE,
 	CIRCLE_TYPE,
@@ -16,6 +16,7 @@ class CollisionPrimitive
 {
 public:
 	CollisionPrimitive() : m_Visible(true){ m_PrimitiveType = NO_TYPE; }
+	virtual ~CollisionPrimitive() {}
 
 	virtual void setVisibility(bool vis) { m_Visible = vis; }
 	virtual bool isVisible() { return m_Visible; }
@@ -43,8 +44,8 @@ public:
 class CollisionLine : public CollisionPrimitive
 {
 public:
-	CollisionLine(Vector2f &startpt, Vector2f &endpt) 
-		: CollisionPrimitive(), StartPoint(startpt), EndPoint(EndPoint) { m_PrimitiveType = LINE_TYPE; }
+	CollisionLine(const Vector2f &startpt, const Vector2f &endpt) 
+		: CollisionPrimitive(), StartPoint(startpt), EndPoint(endpt) { m_PrimitiveType = LINE_TYPE; }
 
 public:
 	Vector2f StartPoint;

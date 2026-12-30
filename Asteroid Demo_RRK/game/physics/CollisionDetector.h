@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CollisionPrimitives.h"
-#include "..\..\common\utils\MathLib.h"
+#include "../../common/utils/MathLib.h"
 
 using namespace MathLib;
 

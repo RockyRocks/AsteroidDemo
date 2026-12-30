@@ -34,7 +34,8 @@ bool CollisionDetector::circleAndLine(const CollisionCircle &circ, const Collisi
 	Vector2f dir = p2 - p1;
 	Vector2f diff = c - p1;
 	
-	float t = diff.dot(dir) / dir.dot(dir);
+	float lenSq = dir.dot(dir);
+	float t = (lenSq > 0.0f) ? (diff.dot(dir) / lenSq) : 0.0f;
 
 	if(t < 0.0f)
 		t = 0.0f;

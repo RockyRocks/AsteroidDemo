@@ -35,7 +35,6 @@ void OptionState::processInput()
 	static bool f3=false;
 	if(m_pController != NULL)
 	{
-		m_pController->Update();
 		if(m_pController->ActionKeysActive(ACTIONS_F1 ,false))
 		{
 			f1 = !f1;
@@ -55,11 +54,11 @@ void OptionState::processInput()
 			f2 = !f2;
 			if (f2)
 			{
-				GUI::GUISystem::GetInstance()->GetPage(ID_OPTION_PAGE.getStr())->GetComponent("f2")->SetLabel("F2 _ TOGGLE ANTIALIAS (OFF)");
+				GUI::GUISystem::GetInstance()->GetPage(ID_OPTION_PAGE.getStr())->GetComponent("f2")->SetLabel("F2 _ TOGGLE ANTIALIAS (ON)");
 			} 
 			else
 			{
-				GUI::GUISystem::GetInstance()->GetPage(ID_OPTION_PAGE.getStr())->GetComponent("f2")->SetLabel("F2 _ TOGGLE ANTIALIAS (ON)");
+				GUI::GUISystem::GetInstance()->GetPage(ID_OPTION_PAGE.getStr())->GetComponent("f2")->SetLabel("F2 _ TOGGLE ANTIALIAS (OFF)");
 			}
 		}
 		if(m_pController->ActionKeysActive(ACTIONS_F3 ,false))
@@ -67,11 +66,11 @@ void OptionState::processInput()
 			f3 = !f3;
 			if (f3)
 			{
-				GUI::GUISystem::GetInstance()->GetPage(ID_OPTION_PAGE.getStr())->GetComponent("f3")->SetLabel("F3 _ TOGGLE FLICKER (OFF)");
+				GUI::GUISystem::GetInstance()->GetPage(ID_OPTION_PAGE.getStr())->GetComponent("f3")->SetLabel("F3 _ TOGGLE FLICKER (ON)");
 			} 
 			else
 			{
-				GUI::GUISystem::GetInstance()->GetPage(ID_OPTION_PAGE.getStr())->GetComponent("f3")->SetLabel("F3 _ TOGGLE FLICKER (ON)");
+				GUI::GUISystem::GetInstance()->GetPage(ID_OPTION_PAGE.getStr())->GetComponent("f3")->SetLabel("F3 _ TOGGLE FLICKER (OFF)");
 			}
 		}
 		if(m_pController->ActionKeysActive(ACTIONS_F4 ,false))

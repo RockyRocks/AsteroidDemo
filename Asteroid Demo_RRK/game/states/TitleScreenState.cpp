@@ -28,22 +28,23 @@ TitleScreenState::~TitleScreenState(void)
 
 void TitleScreenState::start()
 {
+	// Always re-acquire controller/sound pointers since stop() clears m_pController
+	m_pSoundsystem = Engine::GetInstance()->getSoundSystem(); 
+	m_pController = Engine::GetInstance()->getControllerInput();
+
 	if(!m_bHasAlreadyStarted)
 	{
-		// Get the pointer to the sound system
-		m_pSoundsystem = Engine::GetInstance()->getSoundSystem(); 
-
-		// create a new controller instance
-		m_pController = Engine::GetInstance()->getControllerInput();
-
 		m_Tex = Engine::GetInstance()->getTextureManager()->getTexture("backdrop.bmp");
 	}
 
 	// select the title screen gui to render
 	Engine::GetInstance()->getGuiSystem()->SelectPage(ID_TITLE_PAGE.getStr());
 
-	m_pSoundsystem->stopAllSounds();
-	m_pSoundsystem->play(0);
+	if (m_pSoundsystem != NULL)
+	{
+		m_pSoundsystem->stopAllSounds();
+		m_pSoundsystem->play(0);
+	}
 
 	m_bHasAlreadyStarted = true;
 }
@@ -126,10 +127,10 @@ void TitleScreenState::render(IRenderer *renderer)
 	renderer->bindTexture(m_Tex);
 	// create a quad that fills the screen & put a texture on it
 	glBegin(GL_QUADS);
-	glVertex2f(w, h); glTexCoord2f(0.0f, 1.0f);
-	glVertex2f(0.0f, h); glTexCoord2f(0.0f, 0.0f);
-	glVertex2f(0.0, 0.0f); glTexCoord2f(1.0f, 0.0f);
-	glVertex2f(w, 0.0f); glTexCoord2f(1.0f, 1.0f);
+	glTexCoord2f(1.0f, 1.0f); glVertex2f(w, h);
+	glTexCoord2f(0.0f, 1.0f); glVertex2f(0.0f, h);
+	glTexCoord2f(0.0f, 0.0f); glVertex2f(0.0f, 0.0f);
+	glTexCoord2f(1.0f, 0.0f); glVertex2f(w, 0.0f);
 	glEnd();
 	renderer->unbindTexture();
 }

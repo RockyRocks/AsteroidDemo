@@ -4,7 +4,7 @@ Asteroid::Asteroid(const std::string &name, const Vector2f &centre)
 : BaseEntity(name, centre)
 {
 	m_MaxSpeed = 7.0f;
-	m_Drag = 2.0f; // no drag for Asteroids
+	m_Drag = 1.0f; // no drag for Asteroids
 	
 	m_Colour.r = 0.0f;
 	m_Colour.g = 1.0f;

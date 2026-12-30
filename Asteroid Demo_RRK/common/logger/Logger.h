@@ -2,13 +2,12 @@
 #define __LOGGER_H
 
 #include <iostream>
-#include <strstream>
 #include <fstream>
 #include <string>
-#include "..\utils\Singleton.h"
+#include "../utils/Singleton.h"
 
 
-static const enum LogSeverity
+enum LogSeverity
 {
 	INFO,
 	WARNING,
@@ -27,7 +26,7 @@ static const enum LogSeverity
 // Print to file by first initializing the log and then using the "WriteToLog" function
 class Logger : public Singleton<Logger>
 {
-	friend Singleton<Logger>;
+	friend class Singleton<Logger>;
 public:
 	void printMsg(LogSeverity severity, const char * msg);
 	//// Added by RAM
@@ -39,7 +38,7 @@ private:
 	Logger();
 	~Logger();
 	Logger(const Logger&);
-	Logger& operator=(const Logger);
+	Logger& operator=(const Logger&);
 	std::ofstream *m_File; // Added by RAM
 };
 

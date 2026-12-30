@@ -80,28 +80,32 @@ Matrix44f &Matrix44f::operator/=(float scalar)
     return *this;
 }
 
-Matrix44f Matrix44f::transposeM1()
+Matrix44f Matrix44f::transposeM1() const
 {
-	Matrix44f m1t;
-	m1t.zero();
+	Matrix44f m1t(*this);
 
-	std::swap(mtx[1][0], mtx[0][1]);
-	std::swap(mtx[2][0], mtx[0][2]);
-	std::swap(mtx[1][2], mtx[2][1]);
-
-	for(int row=0; row<=3; row++)
-		for(int col=0;col<=3; col++)
-			m1t.mtx[row][col] = mtx[row][col];
+	std::swap(m1t.mtx[1][0], m1t.mtx[0][1]);
+	std::swap(m1t.mtx[2][0], m1t.mtx[0][2]);
+	std::swap(m1t.mtx[1][2], m1t.mtx[2][1]);
 
 	return m1t;
 }
 
 void Matrix44f::rotate(const Vector3f &axis, const float angle)
 {
+	Vector3f nAxis(axis);
+	float len = nAxis.length();
+	if (len <= 0.0f)
+	{
+		identity();
+		return;
+	}
+	nAxis /= len;
+
 	float theta = MathLib::degToRad(angle);
-	float x = axis.x;
-	float y = axis.y;
-	float z = axis.z;
+	float x = nAxis.x;
+	float y = nAxis.y;
+	float z = nAxis.z;
 	float c = cos(theta);
 	float s = sin(theta);
 

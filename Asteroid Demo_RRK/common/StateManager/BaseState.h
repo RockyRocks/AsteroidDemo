@@ -2,9 +2,9 @@
 #define __BASESTATE_H
 
 #include <vector>
-#include "istate.h"
-#include "..\..\engine\engine.h"
-#include "..\utils\HashedString.h"
+#include "IState.h"
+#include "../../engine/Engine.h"
+#include "../utils/HashedString.h"
 #include "PlayerScore.h"
 
 typedef std::vector<IEntity*> EntityList;
@@ -24,7 +24,13 @@ typedef std::vector<IEntity*> EntityList;
 class BaseState : public IState
 {
 public:
-	BaseState(const char * name) : m_NameId(HashedString(name)) {}
+	BaseState(const char * name)
+		: m_NameId(HashedString(name)),
+		  m_pController(NULL),
+		  m_pSoundsystem(NULL),
+		  m_bHasAlreadyStarted(false),
+		  m_bIsActive(false)
+	{}
 	virtual ~BaseState(void);
 
 	// Let sub-classes implement these
@@ -66,6 +72,10 @@ protected:
 	static int m_nGameMode;  // mode = 0 -> normal mode, 1 -> Hard mode;
 
 	EntityList m_Entities;
+
+private:
+	BaseState(const BaseState&);
+	BaseState& operator=(const BaseState&);
 };
 
 inline BaseState::~BaseState()
@@ -77,6 +87,7 @@ inline BaseState::~BaseState()
 		delete (*it);
 		++it;
 	}
+	m_Entities.clear();
 }
 
 inline void BaseState::render(IRenderer *renderer)

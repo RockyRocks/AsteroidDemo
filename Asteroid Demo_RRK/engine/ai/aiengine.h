@@ -2,9 +2,9 @@
 #define __AIENGINE_H
 
 #include <vector>
-#include "..\..\common\utils\Random.h"
-#include "..\..\common\utils\Mathlib.h"
-#include "..\..\common\utils\singleton.h"
+#include "../../common/utils/Random.h"
+#include "../../common/utils/MathLib.h"
+#include "../../common/utils/Singleton.h"
 
 using namespace MathLib;
 
@@ -15,7 +15,7 @@ typedef std::vector<IEntity*> PlayerList;
 
 class AIEngine : public Singleton<AIEngine>
 {
-	friend Singleton<AIEngine>;
+	friend class Singleton<AIEngine>;
 
 public:
 	void start();
@@ -39,7 +39,7 @@ private:
 	AIEngine(void);
 	~AIEngine(void);
 	AIEngine(const AIEngine&);
-	AIEngine& operator=(const AIEngine);
+	AIEngine& operator=(const AIEngine&);
 
 	TargetList m_Targets;
 	PlayerList m_Players;

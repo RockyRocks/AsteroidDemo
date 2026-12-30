@@ -3,7 +3,7 @@
 
 #include <string>
 #include "IScene.h"
-#include "game/objects/IEntity.h"
+#include "../../game/objects/IEntity.h"
 
 // BaseScene Description
 //
@@ -14,7 +14,8 @@ public:
 	BaseScene(const char * name);
 	virtual ~BaseScene();
 
-	virtual void update();
+	virtual void update(float dt);
+	virtual void render(IRenderer *renderer);
 	virtual void destroy();
 
 	virtual void addEntity(IEntity *ent);

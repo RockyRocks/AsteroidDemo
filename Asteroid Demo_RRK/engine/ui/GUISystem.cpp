@@ -23,9 +23,8 @@ namespace GUI
 	bool GUISystem::DestroyGUI()
 	{
 		m_activePage = NULL;
-
+		m_pageVec.clear();
 		return true;
-
 	}
 
 	GUI_Page* GUISystem::AddPage(const string& name)
@@ -38,14 +37,22 @@ namespace GUI
 
 	void GUISystem::RemovePage(const string& name)
 	{
+		std::string activeName = m_activePage ? m_activePage->GetName() : "";
 		PageVecIter iter = m_pageVec.begin();
 
-		for (;iter!=m_pageVec.end();iter++)
+		for (; iter != m_pageVec.end(); iter++)
 		{
 			if (iter->GetName() == name)
 			{
 				m_pageVec.erase(iter);
-				m_activePage = 0;
+				if (activeName == name || activeName.empty())
+				{
+					m_activePage = 0;
+				}
+				else
+				{
+					m_activePage = GetPage(activeName);
+				}
 				break;
 			}
 		}

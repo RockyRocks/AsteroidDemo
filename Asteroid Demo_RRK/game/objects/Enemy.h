@@ -58,6 +58,7 @@ public:
 
 private:
 	bool fired;
+	float m_FireCooldown;
 	Laser *laser;
 	float maxturnrate;
 

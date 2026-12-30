@@ -1,9 +1,14 @@
 #include "Laser.h"
+#include "../../common/utils/Utils.h"
 
 Laser::Laser(const Vector2f &startPt, const Vector2f &endPt)
-: BaseEntity(ID_LASER.getStr().c_str(), Vector2f(0.0,0.0)) // start the translation from point 0,0. when we draw the line, it will be from the start pt & end pt specified
-// with respect to the 0,0 point.
+: BaseEntity(ID_LASER.getStr().c_str(), startPt) // start the translation from startPt
 {
+	static int s_LaserIdx = 0;
+	++s_LaserIdx;
+	std::string uniqueName = ID_LASER.getStr() + Utils::numberToString(s_LaserIdx);
+	m_EntityIdent = HashedString(uniqueName.c_str());
+
 	m_RotMtx.identity();
 
 	m_CurrStartPt = startPt;
@@ -25,6 +30,7 @@ Laser::Laser(const Vector2f &startPt, const Vector2f &endPt)
 
 void Laser::setPosition(const Vector2f &newPos)
 {
+	m_Centre = newPos;
 	m_CurrStartPt = newPos;
 }
 
@@ -39,15 +45,17 @@ void Laser::setAngle(const float angle)
 	head.y = cos(radians);
 	head.normalise();
 
-	m_CurrStartPt = m_CurrStartPt;
-	m_CurrEndPt = m_CurrStartPt + (head * 135);
+	m_CurrEndPt = m_CurrStartPt + (head * 135.0f);
 }
 
 void Laser::update()
 {	
 	CollisionLine *cl = (CollisionLine*) m_CollisionPrimitive;
-	cl->StartPoint = m_CurrStartPt;
-	cl->EndPoint = m_CurrEndPt;
+	if (cl != NULL)
+	{
+		cl->StartPoint = m_CurrStartPt;
+		cl->EndPoint = m_CurrEndPt;
+	}
 }
 
 void Laser::render(IRenderer *renderer)
@@ -64,13 +72,8 @@ void Laser::render(IRenderer *renderer)
 
 		// now draw the vertices
 		glBegin(GL_LINES);
-		const VertexList *pVertList = getVertexListPointer();
-
-		for(int j=0; j < 2; j++)
-		{			
-			glVertex2f(m_CurrStartPt.x, m_CurrStartPt.y);
-			glVertex2f(m_CurrEndPt.x, m_CurrEndPt.y);
-		}
+		glVertex2f(m_CurrStartPt.x, m_CurrStartPt.y);
+		glVertex2f(m_CurrEndPt.x, m_CurrEndPt.y);
 		glEnd();
 		glPopMatrix();
 	}

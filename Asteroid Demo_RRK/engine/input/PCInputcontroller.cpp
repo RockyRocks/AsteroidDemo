@@ -81,7 +81,7 @@ PCInputcontroller::PCInputcontroller():isPlayer1GamePad(false), isPlayer2GamePad
 
 PCInputcontroller::~PCInputcontroller()
 {
-	
+	Stop();
 }
 
 
@@ -109,7 +109,7 @@ void PCInputcontroller::LoadConfig()
 		Logger::GetInstance()->printMsg(INFO, "Cannot find Input.cfg");
 		return;
 	}
-	while(!fin.eof())
+	while(fin.good())
 	{
 		char cReadChar[256];
 		int nLengthOfLine = Readtheline(&fin,cReadChar, sizeof(cReadChar));
@@ -139,21 +139,31 @@ The function is to read the line from the script
 */
 const int PCInputcontroller::Readtheline(ifstream *fin, char *pOutputStr, const int &nStrSize)
 {
-	char cLineBuffer[256], cFormattedBuff[256];
-	int nLengthOfLine, nNewLength;
-
-	fin->getline(cLineBuffer, sizeof(cLineBuffer));
-	nLengthOfLine = fin->gcount();
-
-	if (nLengthOfLine==0 || nLengthOfLine==1)return 0;
-	nLengthOfLine--;
-	if((cLineBuffer[0] == '/') &&(cLineBuffer[1] == '/')) //check for comments
-	{
+	if (!fin || !pOutputStr || nStrSize <= 0)
 		return 0;
-	}
-	nNewLength = TrimString(nLengthOfLine, cLineBuffer, cFormattedBuff);
-	nLengthOfLine = RemoveSpaces(nNewLength, cFormattedBuff, cLineBuffer);
-	strcpy_s(pOutputStr, nStrSize,cLineBuffer);
+
+	std::string line;
+	if (!std::getline(*fin, line))
+		return 0;
+
+	if (!line.empty() && line[line.size() - 1] == '\r')
+		line.erase(line.size() - 1);
+
+	if (line.empty())
+		return 0;
+
+	if (line.size() >= 256)
+		line.resize(255);
+
+	if (line.size() >= 2 && line[0] == '/' && line[1] == '/') //check for comments
+		return 0;
+
+	char cLineBuffer[256], cFormattedBuff[256];
+	strcpy_s(cLineBuffer, sizeof(cLineBuffer), line.c_str());
+
+	int nNewLength = TrimString(static_cast<int>(line.size()), cLineBuffer, cFormattedBuff);
+	int nLengthOfLine = RemoveSpaces(nNewLength, cFormattedBuff, cLineBuffer);
+	strcpy_s(pOutputStr, nStrSize, cLineBuffer);
 	return nLengthOfLine;
 }
 
@@ -162,35 +172,20 @@ The function check for comments and eliminate from the string // and /*
 */
 const int PCInputcontroller::TrimString(const int &nStrlength, const char *pInputStr, char *pOutStr)
 {
-	int nlen1 =  nStrlength;
-	int nlen2 = nStrlength;
-	char cComment[] = "/*";
-	char cSlash[] = "//";
-	char cTemp[256];
+	std::string s(pInputStr, (nStrlength > 0) ? nStrlength : 0);
+	size_t slashPos = s.find("//");
+	if (slashPos != std::string::npos)
+		s.erase(slashPos);
 
-	strcpy_s(cTemp, pInputStr);
-	if(strstr(pInputStr, cSlash))
-	{
-		nlen2 = strcspn(cTemp,cSlash);
-		if(nlen2 != nlen1)
-		{
-			strncpy_s(cTemp, pInputStr, nlen2);
-			nlen1 = nlen2;
-		}
-	}
+	size_t blockPos = s.find("/*");
+	if (blockPos != std::string::npos)
+		s.erase(blockPos);
 
-	if(strstr(pInputStr, cComment))
-	{
-		nlen2 = strcspn(cTemp, "/*");
-		if(nlen2 != nlen1)
-		{
-			strncpy_s(cTemp, pInputStr, nlen2);
-		}
-	}
+	if (s.size() >= 256)
+		s.resize(255);
 
-	strcpy_s(pOutStr, 256, cTemp);
-	return nlen2;
-
+	strcpy_s(pOutStr, 256, s.c_str());
+	return static_cast<int>(s.size());
 }
 
 /*
@@ -215,23 +210,21 @@ The function gets the data from the string e.g a =10
 */
 const int PCInputcontroller::GetValue(const int &nStrlength, const char *pInputStr, char *pOutStr)
 {
-	char equal[] ="=";
-	int  nPos =0;
-	int  nLen =0;
-
-	if(strstr(pInputStr, equal))
+	const char *eq = strchr(pInputStr, '=');
+	if (eq != NULL)
 	{
-		int j=0;
-		nPos =strcspn(pInputStr,equal);
-		for (int nIndex =(nPos +1); nIndex< nStrlength;nIndex++)
+		int nPos = static_cast<int>(eq - pInputStr);
+		int j = 0;
+		for (int nIndex = nPos + 1; nIndex < nStrlength; nIndex++)
 		{
 			pOutStr[j] = pInputStr[nIndex];
 			j++;
 		}
-		pOutStr[j] = '\0' ;
-		nLen = j;
+		pOutStr[j] = '\0';
+		return j;
 	}
-	return nLen;
+	pOutStr[0] = '\0';
+	return 0;
 }
 
 const int PCInputcontroller::AssginPlayer1contols(ifstream *fin, const int &nTotalParams)
@@ -368,14 +361,14 @@ This function is to convert the string to lower case
 */
 void PCInputcontroller::ToLowerCase(const char *pIpStr, char *pOpstr)
 {
-	if(pIpStr != NULL)
+	if(pIpStr != NULL && pOpstr != NULL)
 	{
 		int i;
 		for (i = 0; pIpStr[i] != '\0'; i++)
 		{
-			pOpstr[i] = tolower(pIpStr[i]);
+			pOpstr[i] = static_cast<char>(tolower(static_cast<unsigned char>(pIpStr[i])));
 		}
-		pOpstr[i++] = '\0';
+		pOpstr[i] = '\0';
 	}
 }
 const int PCInputcontroller::AssginPlayer2contols(ifstream *fin, const int &nTotalParams)
@@ -384,7 +377,7 @@ const int PCInputcontroller::AssginPlayer2contols(ifstream *fin, const int &nTot
 	float Height =0.0f;
 
 	int nCount = 0;
-	while (!fin->eof())
+	while (fin->good())
 	{
 		if(nCount == nTotalParams)
 		{
@@ -392,15 +385,17 @@ const int PCInputcontroller::AssginPlayer2contols(ifstream *fin, const int &nTot
 		}
 		else
 		{
-			char cReadChar[256], cForMattedOutput[256], cMappingString[256];
+			char cReadChar[256] = {0}, cForMattedOutput[256] = {0}, cMappingString[256] = {0};
 			int nLengthOfLine = Readtheline(fin, cReadChar, sizeof(cReadChar));
 			if(nLengthOfLine == 0)continue;
 			nLengthOfLine = GetValue(nLengthOfLine, cReadChar, cForMattedOutput);
+			if(nLengthOfLine <= 0)continue;
 			istrstream streamin (cForMattedOutput, nLengthOfLine );
 			string tempStr;
 			streamin>>tempStr;
 			DWORD dwSemantics = 0;
-			ActionMapLookUpTable(nLengthOfLine,tempStr.c_str(), cMappingString );
+			if (!ActionMapLookUpTable(nLengthOfLine,tempStr.c_str(), cMappingString))
+				continue;
 			if(nCount ==0)
 			{
 				if(LookUpTable(cMappingString, &dwSemantics, 5))
@@ -605,33 +600,60 @@ void PCInputcontroller::CheckInput()
 
 	for (int iDevice = 0; iDevice < m_nDevices; iDevice++)
 	{
+		if (m__pDeviceArray[iDevice] == NULL)
+			continue;
+
 		// Poll the device for data. 
-		m__pDeviceArray[iDevice]->Poll(); 
+		HRESULT hr = m__pDeviceArray[iDevice]->Poll();
+		if (FAILED(hr))
+		{
+			hr = m__pDeviceArray[iDevice]->Acquire();
+			if (FAILED(hr))
+				continue;
+			m__pDeviceArray[iDevice]->Poll();
+		}
 
 		// Retrieve the data.
 		dwObjCount = INPUT_DATA_LIMIT;
-		m__pDeviceArray[iDevice]->GetDeviceData(sizeof(DIDEVICEOBJECTDATA),
+		hr = m__pDeviceArray[iDevice]->GetDeviceData(sizeof(DIDEVICEOBJECTDATA),
 			pdidod,
 			&dwObjCount, 0);
+		if (FAILED(hr))
+		{
+			if (hr == DIERR_INPUTLOST || hr == DIERR_NOTACQUIRED)
+				m__pDeviceArray[iDevice]->Acquire();
+			continue;
+		}
 
 		for (DWORD i = 0; i < dwObjCount; i++)
 		{
 			// Handle the actions regardless of what device returned them.
 			ActionKeys(pdidod[i].uAppData, pdidod[i].dwData);
-			//cout<<"dwObjCount"<<dwObjCount<<endl;
 		}
-		//current = 0;
 	}
 }
 
 void PCInputcontroller::AssignControlsToPlayers()
 {
-	if((isPlayer1GamePad)&&(isPlayer2GamePad)) // default P1 -> keyboard and P2 -> Keyboard
+	if((!isPlayer1GamePad)&&(isPlayer2GamePad)) // P1 -> keyboard and P2 -> joystick
 	{
-		nP1Keys[0] = 0; // 		return;
+		nP1Keys[0] = 0;
 		nP1Keys[1] = 2;
 		nP1Keys[2] = 3;
 		nP1Keys[3] = 4;
+
+		nP2Keys[0] = 12; // up
+		nP2Keys[1] = 10; // left
+		nP2Keys[2] = 11; // right
+		nP2Keys[3] = 33; // fire
+		return;
+	}
+	else if((isPlayer1GamePad)&&(!isPlayer2GamePad)) // P1 -> joystick and P2 -> keyboard
+	{
+		nP1Keys[0] = 12; // up
+		nP1Keys[1] = 10; // left
+		nP1Keys[2] = 11; // right
+		nP1Keys[3] = 33; // fire
 
 		nP2Keys[0] = 5;
 		nP2Keys[1] = 7;
@@ -639,36 +661,22 @@ void PCInputcontroller::AssignControlsToPlayers()
 		nP2Keys[3] = 9;
 		return;
 	}
-	else if((!isPlayer1GamePad)&&(isPlayer2GamePad)) // P1 -> keyboard and P2 -> joystick
+	else if((isPlayer1GamePad)&&(isPlayer2GamePad)) // P1 -> joystick and P2 -> joystick
 	{
-		nP1Keys[0] = 0; // 		return;
-		nP1Keys[1] = 2;
-		nP1Keys[2] = 3;
-		nP1Keys[3] = 4;
+		nP1Keys[0] = 12; // up
+		nP1Keys[1] = 10; // left
+		nP1Keys[2] = 11; // right
+		nP1Keys[3] = 33; // fire
 
-		nP2Keys[0] = 10;
-		nP2Keys[1] = 11;
-		nP2Keys[2] = 12;
-		nP2Keys[3] = 33;
-		return;
-
-	}
-	else if((isPlayer1GamePad)&&(!isPlayer2GamePad)) // P1 -> joystick and P2 -> GamePad
-	{
-		nP1Keys[0] = 10; // 		return;
-		nP1Keys[1] = 11;
-		nP1Keys[2] = 12;
-		nP1Keys[3] = 33;
-
-		nP2Keys[0] = 5;
-		nP2Keys[1] = 7;
-		nP2Keys[2] = 8;
-		nP2Keys[3] = 9;
+		nP2Keys[0] = 12; // up
+		nP2Keys[1] = 10; // left
+		nP2Keys[2] = 11; // right
+		nP2Keys[3] = 33; // fire
 		return;
 	}
-	else
+	else // default P1 -> keyboard and P2 -> keyboard
 	{
-		nP1Keys[0] = 0; // 		return;
+		nP1Keys[0] = 0;
 		nP1Keys[1] = 2;
 		nP1Keys[2] = 3;
 		nP1Keys[3] = 4;
@@ -852,16 +860,16 @@ void PCInputcontroller::ActionKeys(UINT nAction, DWORD dwData)
 
 void PCInputcontroller::SetKeyBuffer(const int &nIndex , const  DWORD &dwData)
 {
-	if(bKeyPress[nIndex] ==0)
+	if (nIndex < 0 || nIndex >= 34)
+		return;
+
+	bool isDown = (dwData != 0);
+	if (isDown && !bKeyBuffer[nIndex])
 	{
-		bKeyPress[nIndex] =1;
+		bDiscreteKeyBuffer[nIndex] = true;
 	}
-	else if(bKeyPress[nIndex] ==1)
-	{
-		bKeyPress[nIndex] = 0;
-		bDiscreteKeyBuffer[nIndex] = 1;
-	}
-	bKeyBuffer[nIndex] = (dwData != 0);
+	bKeyPress[nIndex] = isDown;
+	bKeyBuffer[nIndex] = isDown;
 }
 
 bool PCInputcontroller::ActionKeysActive(UINT nAction, bool IsContinousKeyPress)
@@ -1325,8 +1333,8 @@ void PCInputcontroller::LoadCustomkeys()
 
 	m_customKeys.push_back(CustomKeys("lctrl",DIKEYBOARD_LCONTROL));
 	m_customKeys.push_back(CustomKeys("rctrl",DIKEYBOARD_RCONTROL));
-	m_customKeys.push_back(CustomKeys("rshift",DIKEYBOARD_LCONTROL));
-	m_customKeys.push_back(CustomKeys("lshift",DIKEYBOARD_RCONTROL));
+	m_customKeys.push_back(CustomKeys("rshift",DIKEYBOARD_RSHIFT));
+	m_customKeys.push_back(CustomKeys("lshift",DIKEYBOARD_LSHIFT));
 	m_customKeys.push_back(CustomKeys("enter",DIKEYBOARD_RETURN));
 	m_customKeys.push_back(CustomKeys("up",DIKEYBOARD_UP));
 	m_customKeys.push_back(CustomKeys("down",DIKEYBOARD_DOWN));

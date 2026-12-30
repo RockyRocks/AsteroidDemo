@@ -4,13 +4,23 @@
 #include <string>
 #include <iostream>
 #include <sstream>
+#include <cctype>
+#include <cstdlib>
+#ifdef _WIN32
 #include <direct.h>
+#else
+#include <unistd.h>
+#include <limits.h>
+#ifndef _MAX_PATH
+#define _MAX_PATH PATH_MAX
+#endif
+#endif
 #include <algorithm>
 #include <assert.h>
 
 namespace Utils
 {
-	static void clamp(float value, float min, float max)
+	inline void clamp(float &value, float min, float max)
 	{
 		if(value > max)
 		{
@@ -22,7 +32,7 @@ namespace Utils
 		}
 	}
 
-	static std::string numberToString(const int i)
+	inline std::string numberToString(const int i)
 	{
 		std::string s;
 		std::stringstream out;
@@ -32,7 +42,7 @@ namespace Utils
 		return s;
 	}
 
-	static std::string numberToString(const float f)
+	inline std::string numberToString(const float f)
 	{
 		std::string s;
 		std::stringstream out;
@@ -42,21 +52,30 @@ namespace Utils
 		return s;
 	}
 
-	static void toLowerCase(std::string &str)
+	inline char toLowerChar(unsigned char c)
 	{
-		std::transform(str.begin(), str.end(), str.begin(), tolower);
+		return static_cast<char>(std::tolower(c));
 	}
 
-	static void toUpperCase(std::string &str)
+	inline char toUpperChar(unsigned char c)
 	{
-		std::transform(str.begin(), str.end(), str.begin(), toupper);
+		return static_cast<char>(std::toupper(c));
 	}
 
-	static void trimString(std::string in, std::string out)
+	inline void toLowerCase(std::string &str)
+	{
+		std::transform(str.begin(), str.end(), str.begin(), toLowerChar);
+	}
+
+	inline void toUpperCase(std::string &str)
+	{
+		std::transform(str.begin(), str.end(), str.begin(), toUpperChar);
+	}
+
+	inline void trimString(const std::string &in, std::string &out)
 	{
 		std::string str = in;
-		size_t found;
-		found = str.find_last_not_of(" ");
+		size_t found = str.find_last_not_of(" ");
 		if (found != std::string::npos)
 			str.erase(found+1);
 		else
@@ -65,45 +84,63 @@ namespace Utils
 		out = str;
 	}
 
-	static std::string getRootDir()
+	inline std::string getRootDir()
 	{
-		char * progdir;
-		progdir = _getcwd(NULL, _MAX_PATH);
+#ifdef _WIN32
+		char *progdir = _getcwd(NULL, _MAX_PATH);
+#else
+		char *progdir = getcwd(NULL, _MAX_PATH);
+#endif
+		if (!progdir)
+			return "";
 
-		assert(progdir);
-		
-		std::string shdir;
-		shdir.assign(progdir);
+		std::string shdir(progdir);
+		free(progdir);
+#ifdef _WIN32
 		shdir.append("\\");
-
+#else
+		shdir.append("/");
+#endif
 		return shdir;
 	}
 	
-	static std::string getDir(const char *queryDir)
+	inline std::string getDir(const char *queryDir)
 	{
-		char * progdir;
-		progdir = _getcwd(NULL, _MAX_PATH);
+#ifdef _WIN32
+		char *progdir = _getcwd(NULL, _MAX_PATH);
+#else
+		char *progdir = getcwd(NULL, _MAX_PATH);
+#endif
+		if (!progdir)
+			return "";
 
-		assert(progdir);
-		
-		std::string shdir;
-		shdir.assign(progdir);
-		shdir.append(queryDir);
+		std::string shdir(progdir);
+		free(progdir);
+		if (queryDir)
+			shdir.append(queryDir);
 
 		return shdir;
 	}
 
-	static std::string getResourcesDir(const char *queryDir)
+	inline std::string getResourcesDir(const char *queryDir)
 	{
-		char * progdir;
-		progdir = _getcwd(NULL, _MAX_PATH);
+#ifdef _WIN32
+		char *progdir = _getcwd(NULL, _MAX_PATH);
+#else
+		char *progdir = getcwd(NULL, _MAX_PATH);
+#endif
+		if (!progdir)
+			return "";
 
-		assert(progdir);
-		
-		std::string shdir;
-		shdir.assign(progdir);
+		std::string shdir(progdir);
+		free(progdir);
+#ifdef _WIN32
 		shdir.append("\\resources\\");
-		shdir.append(queryDir);
+#else
+		shdir.append("/resources/");
+#endif
+		if (queryDir)
+			shdir.append(queryDir);
 
 		return shdir;
 	}

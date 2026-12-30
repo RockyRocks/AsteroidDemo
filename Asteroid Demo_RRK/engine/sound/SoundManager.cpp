@@ -7,6 +7,7 @@ SoundManager::SoundManager(void)
 
 SoundManager::~SoundManager(void)
 {
+	stop();
 }
 
 ISoundSystem * SoundManager::getSoundSystem() const
@@ -17,18 +18,20 @@ ISoundSystem * SoundManager::getSoundSystem() const
 void SoundManager::start()
 {
 #ifdef _WIN32
-	m_pSound = new PCSound;
+	if (m_pSound == NULL)
+		m_pSound = new PCSound;
 #endif
 
-	assert(m_pSound != NULL);
-	m_pSound->start();
-	
+	if (m_pSound != NULL)
+		m_pSound->start();
 }
 
 void SoundManager::stop()
 {
-	m_pSound->stop();
-
-	delete m_pSound;
-	m_pSound = NULL;
+	if (m_pSound != NULL)
+	{
+		m_pSound->stop();
+		delete m_pSound;
+		m_pSound = NULL;
+	}
 }

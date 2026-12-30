@@ -16,6 +16,9 @@ namespace GUI
 
 	void CharacterManager::InitializeCharacters()
 	{
+		if (!m_CharactersVec.empty())
+			return;
+
 		Character temp;
 		
 		temp.Clear();
@@ -472,7 +475,7 @@ namespace GUI
 		m_iter = m_CharactersVec.begin();
 		for (;m_iter!=m_CharactersVec.end();m_iter++)
 		{
-			if (m_iter->GetCharacter() == toupper(a))
+			if (m_iter->GetCharacter() == static_cast<char>(toupper(static_cast<unsigned char>(a))))
 			{
 				pReturn = &(*m_iter);
 				break;

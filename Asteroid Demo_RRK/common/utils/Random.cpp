@@ -59,14 +59,15 @@ unsigned int Random::random(unsigned int n)
 
 float Random::random()
 {
-	unsigned int r = (float)random(0xffffffff);
-	float divisor = (float)0xffffffff;
-
-	return (r / divisor);
+	unsigned int r = random(0xffffffffu);
+	return static_cast<float>(static_cast<double>(r) / 4294967296.0);
 }
 
 void Random::setRandomSeed(unsigned int n)
 {
+	if (n == 0)
+		n = 4357;
+
 	// setting initial seeds to mt[N] using         
 	// the generator Line 25 of Table 1 in          
 	// [KNUTH 1981, The Art of Computer Programming 

@@ -1,4 +1,5 @@
 #include "ai_EnemyStates.h"
+#include <cfloat>
 
 // TODO: Make some asteroids into collectibles and add power ups to players who destroys that enemy ship.
 
@@ -10,36 +11,50 @@ SeekAsteroid* SeekAsteroid::Instance()
 
 void SeekAsteroid::Enter( Enemy* enemy )
 {
-	// Ask the AI Engine for a random target
-	const TargetList* pTargets= AIEngine::GetInstance()->getTargetList();
+	if (enemy == NULL)
+		return;
+
+	if (IEntity* prevOwned = enemy->GetOwning())
+	{
+		prevOwned->SetOwner(NULL);
+		enemy->SetOwning(NULL);
+	}
+
+	// Ask the AI Engine for the nearest available target
+	const TargetList* pTargets = AIEngine::GetInstance()->getTargetList();
+	if (pTargets == NULL)
+	{
+		enemy->GetStateMachine()->ChangeState(AttackPlayer::Instance());
+		return;
+	}
 	
-	int nfules=pTargets->size();
+	size_t nfules = pTargets->size();
 	enemy->SetTarget(NULL);
-	IEntity* target=enemy->GetTarget();
-	for(int i=0;i<nfules;i++)
+	IEntity* target = NULL;
+	float prevdistance = FLT_MAX;
+
+	for(size_t i = 0; i < nfules; i++)
 	{	
+		IEntity* candidate = pTargets->at(i);
 		// only assign targets if they don't have an owner and if they are in play (visible)
-		if(pTargets->at(i)->GetOwner()==NULL && pTargets->at(i)->isVisible() == true)
+		if(candidate != NULL && candidate->GetOwner() == NULL && candidate->isVisible() == true)
 		{
-			float prevdistance=1,nowdistance=0;
-				if(target)
-					prevdistance=(target->getPosition()-enemy->getPosition()).length();
+			float nowdistance = (candidate->getPosition() - enemy->getPosition()).length();
 
-				nowdistance=(pTargets->at(i)->getPosition()-enemy->getPosition()).length();
-
-			if(nowdistance<prevdistance || target==NULL)
+			if(nowdistance < prevdistance || target == NULL)
 			{
-				if(target)
+				if(target != NULL)
 					target->SetOwner(NULL);
 
-				target=pTargets->at(i);
-				pTargets->at(i)->SetOwner(enemy);
-				enemy->SetOwning(pTargets->at(i));
+				target = candidate;
+				prevdistance = nowdistance;
+				candidate->SetOwner(enemy);
+				enemy->SetOwning(candidate);
 			}
 		}
 	}
 
-	if(target==NULL)
+	if(target == NULL)
 	{
 		enemy->GetStateMachine()->ChangeState(AttackPlayer::Instance());
 		return;
@@ -49,21 +64,25 @@ void SeekAsteroid::Enter( Enemy* enemy )
 
 void SeekAsteroid::Execute( Enemy* enemy )
 {
-	IEntity* target=enemy->GetTarget();
-	//If not aligned With Asteroid , return
+	if (enemy == NULL)
+		return;
+
+	IEntity* target = enemy->GetTarget();
+	if (target == NULL || !target->isVisible() || target->isDestroyed())
+	{
+		enemy->GetStateMachine()->ChangeState(SeekAsteroid::Instance());
+		return;
+	}
+
 	enemy->RotateHeading(target->getPosition());
 
-	Vector2f dir = enemy->getPosition() - target->getPosition();
-
-	Vector2f dirofforce=enemy->getPosition()-target->getPosition();
-	float length=dirofforce.length();
-	dirofforce.normalise();
+	Vector2f toTarget = target->getPosition() - enemy->getPosition();
+	float length = toTarget.length();
 	
-	enemy->AddForce(dirofforce*-length*2);
+	enemy->AddForce(toTarget * 2.0f);
 	
-	if(length < 50)
+	if(length < 50.0f)
 		enemy->GetStateMachine()->ChangeState(FetchAsteroid::Instance());
-
 }
 
 void SeekAsteroid::Exit( Enemy* enemy )
@@ -84,44 +103,64 @@ FetchAsteroid* FetchAsteroid::Instance()
 
 void FetchAsteroid::Enter( Enemy* enemy )
 {
-	enemy->SetExitpoint(enemy->getHeading()*-1000);
-	IEntity* target=enemy->GetTarget();	
-	target->setMaxSpeed(enemy->getMaxSpeed());
-	//target->setMaxSpeed(3.0f);
-
-}
-// TODO: Need to look into this once properly !
-void FetchAsteroid::Execute( Enemy* enemy )
-{
-	if (!enemy->RotateHeading(enemy->GetExitpoint(),0.6))
+	if (enemy == NULL)
 		return;
 
-	Vector2f currentdistance=enemy->getPosition()-enemy->GetExitpoint();
-	if(currentdistance.length()<50 && enemy->getCurrentState() == ALIVE)
-	{
-		enemy->SetOwning(NULL);	
-		enemy->GetStateMachine()->ChangeState(SeekAsteroid::Instance());
-	}
+	Vector2f heading = enemy->getHeading();
+	if (heading.length() <= 1e-6f)
+		heading = Vector2f(0.0f, 1.0f);
+	else
+		heading.normalise();
+
+	enemy->SetExitpoint(enemy->getPosition() - heading * 1000.0f);
+	IEntity* target = enemy->GetTarget();
+	if (target != NULL)
+		target->setMaxSpeed(enemy->getMaxSpeed());
+}
+
+void FetchAsteroid::Execute( Enemy* enemy )
+{
+	if (enemy == NULL)
+		return;
 
 	IEntity* target = enemy->GetTarget();
-	enemy->AddForce(enemy->getHeading()*200);
-	//target->AddForce(enemy->GetForce());
-	target->AddForce(enemy->getHeading()*200);
+	if (target == NULL || !target->isVisible() || target->isDestroyed())
+	{
+		if (IEntity* owned = enemy->GetOwning())
+			owned->SetOwner(NULL);
+		enemy->SetOwning(NULL);
+		enemy->GetStateMachine()->ChangeState(SeekAsteroid::Instance());
+		return;
+	}
+
+	if (!enemy->RotateHeading(enemy->GetExitpoint(), 0.6f))
+		return;
+
+	Vector2f currentdistance = enemy->getPosition() - enemy->GetExitpoint();
+	if(currentdistance.length() < 50.0f && enemy->getCurrentState() == ALIVE)
+	{
+		if (IEntity* owned = enemy->GetOwning())
+			owned->SetOwner(NULL);
+		enemy->SetOwning(NULL);	
+		enemy->GetStateMachine()->ChangeState(SeekAsteroid::Instance());
+		return;
+	}
+
+	enemy->AddForce(enemy->getHeading() * 200.0f);
+	target->AddForce(enemy->getHeading() * 200.0f);
 }
 
 void FetchAsteroid::Exit( Enemy* enemy )
 {
 #ifdef _DEBUG
-	std::string s = "Enemy: ";
-	s.append(enemy->getName());
-	s.append(" exiting fetch Asteroid state");
-	Logger::GetInstance()->printMsg(INFO, s.c_str());
-#endif
-	if(enemy->getCurrentState() == ALIVE)
+	if (enemy != NULL)
 	{
-		//enemy->GetStateMachine()->ChangeState(SeekAsteroid::Instance());
+		std::string s = "Enemy: ";
+		s.append(enemy->getName());
+		s.append(" exiting fetch Asteroid state");
+		Logger::GetInstance()->printMsg(INFO, s.c_str());
 	}
-
+#endif
 }
 
 FetchAsteroid::~FetchAsteroid()
@@ -131,12 +170,21 @@ FetchAsteroid::~FetchAsteroid()
 
 AttackPlayer* AttackPlayer::Instance()
 {
-static AttackPlayer instance;
-return &instance;
+	static AttackPlayer instance;
+	return &instance;
 }
 
 void AttackPlayer::Enter( Enemy* enemy )
 {
+	if (enemy == NULL)
+		return;
+
+	if (IEntity* prevOwned = enemy->GetOwning())
+	{
+		prevOwned->SetOwner(NULL);
+		enemy->SetOwning(NULL);
+	}
+
 #ifdef _DEBUG
 	Logger::GetInstance()->printMsg(INFO, "Enter AttackingPlayer");
 #endif
@@ -146,15 +194,17 @@ void AttackPlayer::Enter( Enemy* enemy )
 
 void AttackPlayer::Execute( Enemy* enemy )
 {
-	IEntity* target=enemy->GetTarget();
-	//If not aligned With Asteroid , return
+	if (enemy == NULL)
+		return;
+
+	IEntity* target = enemy->GetTarget();
+	if (target == NULL)
+		return;
+
 	enemy->RotateHeading(target->getPosition());
 
-	Vector2f dirofforce=enemy->getPosition()-target->getPosition();
-	float length=dirofforce.length();
-
-	dirofforce.normalise();
-	enemy->AddForce(dirofforce*-length);
+	Vector2f toTarget = target->getPosition() - enemy->getPosition();
+	enemy->AddForce(toTarget);
 	
 	enemy->fire();	
 }

@@ -62,6 +62,7 @@ void BaseEntity::rotate(float deg)
 
 bool BaseEntity::loadVertexList(const char *filename)
 {
+	m_VectorList.clear();
 	if(!EntityManager::GetInstance()->loadVertexFile(filename, &m_VectorList))
 	{
 		std::string s= "Cannot load file: ";

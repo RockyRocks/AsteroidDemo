@@ -1,13 +1,14 @@
 #ifndef __SINGLETON_H
 #define __SINGLETON_H
 
-#include <assert.h>
+#include <cassert>
+#include <cstddef>
 /* Templated Singleton class to use if you want your class to be a singleton.
 Example usage:
 
-class MySingleton : Singleton<MySingleton>
+class MySingleton : public Singleton<MySingleton>
 {
-	friend Singleton<MySingleton>;
+	friend class Singleton<MySingleton>;
 
 	private:
 		MySingleton();
@@ -19,7 +20,7 @@ class MySingleton : Singleton<MySingleton>
 }
 
 Accessing the singleton now becomes:
-MySingleton::Instance();
+MySingleton::GetInstance();
 */
 template <typename T> 
 class Singleton
@@ -58,6 +59,7 @@ private:
 
     // Copy constructor.
     Singleton(const Singleton& source) { };
+    Singleton& operator=(const Singleton& source);
 
 	// Singleton class instance
     static T* m_instance;

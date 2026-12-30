@@ -2,11 +2,12 @@
 #define __STATEMACHINE_H
 
 #include <string>
+#include <typeinfo>
 
-#include "..\..\common\logger\Logger.h"
-#include "..\objects\BaseEntity.h"
+#include "../../common/logger/Logger.h"
+#include "../../game/objects/BaseEntity.h"
 #include "ai_State.h"
-#include <assert.h>
+#include <cassert>
 
 template<class entity_type>
 class StateMachine
@@ -57,6 +58,8 @@ public:
 	{
 		assert(sNewState && 
 			"<StateMachine::ChangeState>: trying to change to NULL state");
+		if (!sNewState)
+			return;
 
 		if(sCurrentState)
 		{
@@ -78,14 +81,15 @@ public:
 	//change state back to the previous state
 	void  RevertToPreviousState()
 	{
-		ChangeState(sPreviousState);
+		if (sPreviousState)
+			ChangeState(sPreviousState);
 	}
 
 	//returns true if the current state's type is equal to the type of the
 	//class passed as a parameter. 
 	bool  isInState(const State<entity_type>& st)const
 	{
-		return typeid(*sCurrentState) == typeid(st);
+		return sCurrentState != NULL && typeid(*sCurrentState) == typeid(st);
 	}
 
 	State<entity_type>*  CurrentState()  const{return sCurrentState;}

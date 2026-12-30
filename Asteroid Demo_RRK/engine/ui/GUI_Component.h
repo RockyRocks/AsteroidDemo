@@ -3,7 +3,7 @@
 
 #include "Color.h"
 #include "CharcterManager.h"
-#include "..\gfx\GraphicsManager.h"
+#include "../gfx/GraphicsManager.h"
 
 
 
@@ -22,6 +22,7 @@ namespace GUI
 
 		typedef struct DisplayProperty
 		{
+			DisplayProperty() : x(0), y(0), size(1.0f), color(Color::WHITE) {}
 			int x,y;//position
 			float size;//size
 			Color color;//color

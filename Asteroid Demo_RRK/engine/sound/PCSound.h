@@ -1,11 +1,11 @@
 #ifndef __PCSOUNDSYSTEM_H
-#define __PCOUSNDSYSTEM_H
+#define __PCSOUNDSYSTEM_H
 
 #include <string>
-#include "..\..\common\logger\Logger.h"
-#include"ISoundSystem.h"
-#include"SoundUtil.h"
-#include "..\..\common\utils\Singleton.h"
+#include "../../common/logger/Logger.h"
+#include "ISoundSystem.h"
+#include "SoundUtil.h"
+#include "../../common/utils/Singleton.h"
 
 using namespace std;
 
@@ -13,6 +13,7 @@ class PCSound : public ISoundSystem
 {
 public:
 	PCSound();
+	virtual ~PCSound();
 	// initialise the sound api for platform
 	void start();
 
@@ -35,18 +36,10 @@ private:
 	void loadSounds();
 
 	bool m_Mute;
-	
+	bool m_bAlutInitialized;
 
 	// list of sounds
-		vector<SoundUtil>m_SoundUtil;
-	// Paramaters
-
-	
+	vector<SoundUtil> m_SoundUtil;
 };
-
-inline void PCSound::mute()
-{
-	m_Mute = !m_Mute;
-}
 
 #endif

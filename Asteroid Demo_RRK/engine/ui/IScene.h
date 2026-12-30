@@ -3,7 +3,7 @@
 
 #include <vector>
 #include <algorithm>
-#include "../Asteroid Demo_RRK/game/objects/IEntity.h"
+#include "../../game/objects/IEntity.h"
 
 class IRenderer;
 

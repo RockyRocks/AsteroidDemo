@@ -2,7 +2,7 @@
 #include "..\..\engine\gfx\GraphicsManager.h"
 
 Bullet::Bullet(const std::string &name, const Vector2f &centre)
-: BaseEntity(name, Vector2f(0.0f, 2.5f))
+: BaseEntity(name, centre)
 {
 	m_Drag = 1.0f; // no drag for bullets
 	//m_Speed = 0.6f;
