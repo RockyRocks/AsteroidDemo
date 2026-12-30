@@ -1,4 +1,6 @@
 #include "HashedString.h"
+#include <cctype>
+#include <cstring>
 
 void * HashedString::hash_name( char const * pIdentStr )
 {
@@ -13,7 +15,7 @@ void * HashedString::hash_name( char const * pIdentStr )
 	// (n+1)(BASE-1) <= 2^32-1
 	unsigned long NMAX = 5552;
 
-#define DO1(buf,i)  {s1 += tolower(buf[i]); s2 += s1;}
+#define DO1(buf,i)  {s1 += static_cast<unsigned char>(std::tolower(static_cast<unsigned char>((buf)[i]))); s2 += s1;}
 #define DO2(buf,i)  DO1(buf,i); DO1(buf,i+1);
 #define DO4(buf,i)  DO2(buf,i); DO2(buf,i+2);
 #define DO8(buf,i)  DO4(buf,i); DO4(buf,i+4);
@@ -22,10 +24,10 @@ void * HashedString::hash_name( char const * pIdentStr )
     if (pIdentStr == NULL)
 		return NULL;
 
-    unsigned long s1 = 0;
+    unsigned long s1 = 1;
     unsigned long s2 = 0;
 
-	for ( size_t len = strlen( pIdentStr ); len > 0 ; )
+	for ( size_t len = std::strlen( pIdentStr ); len > 0 ; )
 	{
         unsigned long k = len < NMAX ? len : NMAX;
 
@@ -40,7 +42,7 @@ void * HashedString::hash_name( char const * pIdentStr )
 		
         if (k != 0) do
 		{
-			s1 += tolower( *pIdentStr++ );
+			s1 += static_cast<unsigned char>(std::tolower(static_cast<unsigned char>(*pIdentStr++)));
 			s2 += s1;
         } while (--k);
 		
@@ -48,12 +50,16 @@ void * HashedString::hash_name( char const * pIdentStr )
         s2 %= BASE;
     }
 
+#ifdef _MSC_VER
 #pragma warning(push)
 #pragma warning(disable : 4312)
+#endif
 
-    return reinterpret_cast<void *>( (s2 << 16) | s1 );
+    return reinterpret_cast<void *>( static_cast<std::uintptr_t>( (s2 << 16) | s1 ) );
 
+#ifdef _MSC_VER
 #pragma warning(pop)
+#endif
 #undef DO1
 #undef DO2
 #undef DO4

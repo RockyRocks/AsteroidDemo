@@ -100,11 +100,11 @@ private:
 	LPDIRECTINPUT8			m_pDI;
 	bool					InitDirectInput(void);
 
-	bool					bKeyBuffer[33];  // 32 key mappings
+	bool					bKeyBuffer[34];  // 34 key mappings (indices 0..33)
 	vector<CustomKeys> m_customKeys;
 
-	bool					bDiscreteKeyBuffer[34];  // 32 key mappings
-	bool					bKeyPress[34];  // 32 key mappings
+	bool					bDiscreteKeyBuffer[34];  // 34 key mappings (indices 0..33)
+	bool					bKeyPress[34];  // 34 key mappings (indices 0..33)
 
 	static	const GUID		m_GuidApp;
 	DWORD					m_DwGenre;

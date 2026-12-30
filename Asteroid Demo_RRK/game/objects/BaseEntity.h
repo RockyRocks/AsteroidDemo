@@ -93,7 +93,7 @@ public:
 	MathLib::Vector2f GetAcceleration() const { return m_Acceleration; }
 	void SetAcceleration(MathLib::Vector2f val) { m_Acceleration = val; }
 	float GetMass() const { return mass; }
-	float GetInverseMass() const { return (float)(1/mass); }
+	float GetInverseMass() const { return (mass != 0.0f) ? (1.0f / mass) : 0.0f; }
 	void SetMass(float val) { mass = val; }
 
 	void addChild(IEntity *pEnt);

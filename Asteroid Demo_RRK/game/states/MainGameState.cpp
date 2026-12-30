@@ -55,20 +55,21 @@ MainGameState::MainGameState(const char * name)
 	float tEnemyMaxSpeed = 350.0f;
 	int tPoints = 10;
 
-	// setup the levels and rounds
-	for(int i=0; i <6; ++i)
+	// setup all MAX_ROUNDS (10) levels and rounds
+	for(int i = 0; i < MAX_ROUNDS; ++i)
 	{
-		m_Round[i].NumOfEnemies = tNumEnemy;
-		for(int j=0; j < 6; ++j)
+		m_Round[i].NumOfEnemies = (tNumEnemy <= 10) ? tNumEnemy : 10;
+		for(int j = 0; j < 6; ++j)
 		{
-			//m_Round[i].rLevels[j].EnemyAcceleration = tEnemyAccel;
+			m_Round[i].rLevels[j].EnemyAcceleration = tEnemyAccel;
 			m_Round[i].rLevels[j].EnemyMaxSpeed = tEnemyMaxSpeed;
 			m_Round[i].rLevels[j].Points = tPoints;
 
 			tPoints += 10;
 			tEnemyMaxSpeed += 10.0f;
 		}
-		tNumEnemy += 1;
+		if (tNumEnemy < 10)
+			tNumEnemy += 1;
 		tPoints = 10;
 	}
 
@@ -91,18 +92,16 @@ MainGameState::~MainGameState()
 
 void MainGameState::start()
 {
+	// Always re-acquire controller and sound pointers since stop() clears m_pController
+	m_pSoundsystem = Engine::GetInstance()->getSoundSystem();
+	m_pController = Engine::GetInstance()->getControllerInput();
+
 	if(!m_bHasAlreadyStarted)
 	{
 		g_CurrentLevel = 1;
 
 		m_PlayWidth = (float) Engine::GetInstance()->getRenderer()->getViewWidth();
 		m_PlayHeight = (float) Engine::GetInstance()->getRenderer()->getViewHeight();
-
-		// Get the pointer to the sound system
-		m_pSoundsystem = Engine::GetInstance()->getSoundSystem();
-
-		// create a new controller instance
-		m_pController = Engine::GetInstance()->getControllerInput();
 
 		m_Tex = Engine::GetInstance()->getTextureManager()->getTexture("backdrop.bmp");
 
@@ -132,6 +131,7 @@ void MainGameState::start()
 			ent->setVisible(true);
 			g_pPlayer2 = ent;
 			m_Entities.push_back(ent);
+			AIEngine::GetInstance()->addPlayer(ent);
 
 			// add bullets for player2
 			addPlayer2Weapons();
@@ -140,67 +140,49 @@ void MainGameState::start()
 			GUI::GUISystem::GetInstance()->GetPage(ID_MAIN_PAGE.getStr())->GetComponent(ID_SCORE2_CMPNT.getStr())->SetLabel("00000");
 		}
 
-		// Messy Code for Testing..
-		// TODO: I should Really take them from the Asteroid.txt file like the ones i did for other objects -> tuesday morning 
-		// Should randomize the spawning like the enemy ships and make their heading proper...
-		Vector2f pos(m_PlayWidth / 2-450 , m_PlayHeight/2+350);
+		// Spawn asteroids within playable bounds so they do not despawn on frame 1 at 800x600
+		const float rowY1 = m_PlayHeight * 0.85f;
+		const float rowY2 = m_PlayHeight * 0.65f;
+		const float rowY3 = m_PlayHeight * 0.40f;
 
-		// add some Asteroids & register some as AI targets to enhance game play :)
-		// First row of asteroids !
-		ent = new Asteroid(ID_Asteroid1.getStr().c_str(), pos);
+		// First row of asteroids
+		ent = new Asteroid(ID_Asteroid1.getStr().c_str(), Vector2f(m_PlayWidth * 0.20f, rowY1));
 		g_AsteroidArray[0] = ent;
 		m_Entities.push_back(ent);
-		//AIEngine::GetInstance()->addTarget(ent);
-		
-		pos.x += 300;
-		ent = new Asteroid(ID_Asteroid2.getStr().c_str(), pos);
+
+		ent = new Asteroid(ID_Asteroid2.getStr().c_str(), Vector2f(m_PlayWidth * 0.50f, rowY1));
 		g_AsteroidArray[1] = ent;
 		m_Entities.push_back(ent);
-		//AIEngine::GetInstance()->addTarget(ent);
 
-		pos.x += 400;
-		ent = new Asteroid(ID_Asteroid3.getStr().c_str(), pos);
+		ent = new Asteroid(ID_Asteroid3.getStr().c_str(), Vector2f(m_PlayWidth * 0.80f, rowY1));
 		g_AsteroidArray[2] = ent;
 		m_Entities.push_back(ent);
-		//AIEngine::GetInstance()->addTarget(ent);
-		
-		// Second row collectibles for the enemy ships ! and they are special ones if the enemies fetch 
-		// i have to say game over..
-		
-		pos.x = m_PlayWidth / 2-470;
-		pos.y -= 70;
-		ent = new Asteroid(ID_Asteroid4.getStr().c_str(), pos);
+
+		// Second row collectibles for the enemy ships (red AI targets)
+		ent = new Asteroid(ID_Asteroid4.getStr().c_str(), Vector2f(m_PlayWidth * 0.30f, rowY2));
 		g_AsteroidArray[3] = ent;
-		ent->setColour(1.0f,0.0f,0.0f,0.0f);
+		ent->setColour(1.0f, 0.0f, 0.0f, 1.0f);
 		m_Entities.push_back(ent);
 		AIEngine::GetInstance()->addTarget(ent);
 
-		pos.x += 370;
-		ent = new Asteroid(ID_Asteroid5.getStr().c_str(), pos);
+		ent = new Asteroid(ID_Asteroid5.getStr().c_str(), Vector2f(m_PlayWidth * 0.70f, rowY2));
 		g_AsteroidArray[4] = ent;
-		ent->setColour(1.0f,0.0f,0.0f,0.0f);
+		ent->setColour(1.0f, 0.0f, 0.0f, 1.0f);
 		m_Entities.push_back(ent);
 		AIEngine::GetInstance()->addTarget(ent);
 
-		// third row of asteroids !
-		pos.x= m_PlayWidth / 2-350;
-		pos.y -= 110;
-		ent = new Asteroid(ID_Asteroid6.getStr().c_str(), pos);
+		// Third row of asteroids
+		ent = new Asteroid(ID_Asteroid6.getStr().c_str(), Vector2f(m_PlayWidth * 0.22f, rowY3));
 		g_AsteroidArray[5] = ent;
 		m_Entities.push_back(ent);
-	    //AIEngine::GetInstance()->addTarget(ent);
 
-		pos.x += 370;
-		ent = new Asteroid(ID_Asteroid7.getStr().c_str(), pos);
+		ent = new Asteroid(ID_Asteroid7.getStr().c_str(), Vector2f(m_PlayWidth * 0.50f, rowY3));
 		g_AsteroidArray[6] = ent;
 		m_Entities.push_back(ent);
-	    //AIEngine::GetInstance()->addTarget(ent);
 
-		pos.x += 450;
-		ent = new Asteroid(ID_Asteroid8.getStr().c_str(), pos);
+		ent = new Asteroid(ID_Asteroid8.getStr().c_str(), Vector2f(m_PlayWidth * 0.78f, rowY3));
 		g_AsteroidArray[7] = ent;
 		m_Entities.push_back(ent);
-		//AIEngine::GetInstance()->addTarget(ent);
 		
 
 		// create the array of enemies
@@ -238,12 +220,19 @@ void MainGameState::start()
 		ent = NULL;
 	}
 
-	//add events to components
-	// select the title screen gui to render
+	// select the main game gui page to render
 	Engine::GetInstance()->getGuiSystem()->SelectPage(ID_MAIN_PAGE.getStr());	
 	
-	// start the round
-	changeRound();
+	if (m_bNewGame && m_bHasAlreadyStarted)
+	{
+		m_bNewGame = false;
+		reset();
+	}
+	else
+	{
+		m_bNewGame = false;
+		changeRound();
+	}
 
 	m_bHasAlreadyStarted = true;
 }
@@ -350,10 +339,11 @@ void MainGameState::changeRound()
 		break;
 	}
 
-	g_EnemyCount = m_Round[g_CurrentRound-1].NumOfEnemies;
+	const int roundIdx = (g_CurrentRound >= 1 && g_CurrentRound <= MAX_ROUNDS) ? (g_CurrentRound - 1) : 0;
+	g_EnemyCount = m_Round[roundIdx].NumOfEnemies;
 
 	// get the number of enemies for the round
-	unsigned int numEnems = m_Round[g_CurrentRound-1].NumOfEnemies;
+	unsigned int numEnems = m_Round[roundIdx].NumOfEnemies;
 	// make all the enemies in the array invisible (the enemies from the previous rounds *should* be invisible
 	// anyway because they were killed off by the player)
 	// This is just a check
@@ -362,37 +352,19 @@ void MainGameState::changeRound()
 		m_pEnemyArray[e]->setVisible(false);
 	}
 
-	// Re-Spawning the asteroids too at the same time....
-	// reset Asteroid positions 
-	// Hacky way of doing this have to change after test....
-	Vector2f pos(m_PlayWidth / 2-450 , m_PlayHeight/2+350);
-	// First line of asteroids....
-	g_AsteroidArray[0]->setPosition(pos);
+	// Respawn asteroids within playable bounds so they do not despawn on frame 1 at 800x600
+	const float rowY1 = m_PlayHeight * 0.85f;
+	const float rowY2 = m_PlayHeight * 0.65f;
+	const float rowY3 = m_PlayHeight * 0.40f;
 
-	pos.x += 300;
-	g_AsteroidArray[1]->setPosition(pos);
-
-	pos.x += 400;
-	g_AsteroidArray[2]->setPosition(pos);
-
-	// second line of asteroids...
-	pos.x = m_PlayWidth / 2-470;
-	pos.y -= 70;
-	g_AsteroidArray[3]->setPosition(pos);
-
-	pos.x += 370;
-	g_AsteroidArray[4]->setPosition(pos);
-
-	// third line of asteroids...
-	pos.x= m_PlayWidth / 2-350;
-	pos.y -= 110;
-	g_AsteroidArray[5]->setPosition(pos);
-
-	pos.x += 370;
-	g_AsteroidArray[6]->setPosition(pos);
-
-	pos.x += 450;
-	g_AsteroidArray[7]->setPosition(pos);
+	g_AsteroidArray[0]->setPosition(Vector2f(m_PlayWidth * 0.20f, rowY1));
+	g_AsteroidArray[1]->setPosition(Vector2f(m_PlayWidth * 0.50f, rowY1));
+	g_AsteroidArray[2]->setPosition(Vector2f(m_PlayWidth * 0.80f, rowY1));
+	g_AsteroidArray[3]->setPosition(Vector2f(m_PlayWidth * 0.30f, rowY2));
+	g_AsteroidArray[4]->setPosition(Vector2f(m_PlayWidth * 0.70f, rowY2));
+	g_AsteroidArray[5]->setPosition(Vector2f(m_PlayWidth * 0.22f, rowY3));
+	g_AsteroidArray[6]->setPosition(Vector2f(m_PlayWidth * 0.50f, rowY3));
+	g_AsteroidArray[7]->setPosition(Vector2f(m_PlayWidth * 0.78f, rowY3));
 	
 	for(int f=0; f<MAX_AsteroidS; ++f)
 	{
@@ -517,13 +489,17 @@ void MainGameState::reset()
 			pEnt->setVisible(true);
 			g_pPlayer2 = (Player*) pEnt;
 			m_Entities.push_back(pEnt);
+			AIEngine::GetInstance()->addPlayer(pEnt);
+			addPlayer2Weapons();
+			GUI::GUISystem::GetInstance()->GetPage(ID_MAIN_PAGE.getStr())->GetComponent(ID_SCORE2_CMPNT.getStr())->SetLabel("00000");
 		}
 	}
 
 	if(g_Settings.NumPlayers == 1 && g_pPlayer2 != NULL)
 	{
-		// we just make the player2 invisible
+		// we just make the player2 invisible and clear its score label
 		g_pPlayer2->setVisible(false);
+		GUI::GUISystem::GetInstance()->GetPage(ID_MAIN_PAGE.getStr())->GetComponent(ID_SCORE2_CMPNT.getStr())->SetLabel("");
 	}
 
 	// go through the enemies and reset their positions randomly
@@ -544,36 +520,19 @@ void MainGameState::reset()
 		m_pEnemyArray[e]->setPosition(Vector2f(rx,ry));
 	}
 
-	// reset Asteroid positions 
-	// Hacky way of doing this have to change after test....
-	Vector2f pos(m_PlayWidth / 2-450 , m_PlayHeight/2+350);
-	// First line of asteroids....
-	g_AsteroidArray[0]->setPosition(pos);
+	// Respawn asteroids within playable bounds so they do not despawn on frame 1 at 800x600
+	const float rowY1 = m_PlayHeight * 0.85f;
+	const float rowY2 = m_PlayHeight * 0.65f;
+	const float rowY3 = m_PlayHeight * 0.40f;
 
-	pos.x += 300;
-	g_AsteroidArray[1]->setPosition(pos);
-
-	pos.x += 400;
-	g_AsteroidArray[2]->setPosition(pos);
-
-	// second line of asteroids...
-	pos.x = m_PlayWidth / 2-470;
-	pos.y -= 70;
-	g_AsteroidArray[3]->setPosition(pos);
-
-	pos.x += 370;
-	g_AsteroidArray[4]->setPosition(pos);
-
-	// third line of asteroids...
-	pos.x= m_PlayWidth / 2-350;
-	pos.y -= 110;
-	g_AsteroidArray[5]->setPosition(pos);
-
-	pos.x += 370;
-	g_AsteroidArray[6]->setPosition(pos);
-
-	pos.x += 450;
-	g_AsteroidArray[7]->setPosition(pos);
+	g_AsteroidArray[0]->setPosition(Vector2f(m_PlayWidth * 0.20f, rowY1));
+	g_AsteroidArray[1]->setPosition(Vector2f(m_PlayWidth * 0.50f, rowY1));
+	g_AsteroidArray[2]->setPosition(Vector2f(m_PlayWidth * 0.80f, rowY1));
+	g_AsteroidArray[3]->setPosition(Vector2f(m_PlayWidth * 0.30f, rowY2));
+	g_AsteroidArray[4]->setPosition(Vector2f(m_PlayWidth * 0.70f, rowY2));
+	g_AsteroidArray[5]->setPosition(Vector2f(m_PlayWidth * 0.22f, rowY3));
+	g_AsteroidArray[6]->setPosition(Vector2f(m_PlayWidth * 0.50f, rowY3));
+	g_AsteroidArray[7]->setPosition(Vector2f(m_PlayWidth * 0.78f, rowY3));
 
 	// this should really be in Asteroid.cpp
 	for(int f=0; f<MAX_AsteroidS; ++f)
@@ -621,21 +580,21 @@ void MainGameState::checkAsteroids()
 			}
 		}
 	}
-	// if Asteroid count is 0, game over, goto title state
-		if(g_AsteroidCount == 0 && (g_AsteroidArray[3]->isDestroyed()!=true ||g_AsteroidArray[4]->isDestroyed()!= true))
-		{
-			// set the game over gui on the title screen
-			GUI::GUISystem::GetInstance()->GetPage(ID_TITLE_PAGE.getStr())->GetComponent(ID_GAMEOVER_CMPNT.getStr())->SetLabel(ID_GAMEOVER.getStr());
-			// change to the title screen
-			StateManager::GetInstance()->makeCurrentState(ID_TITLE_STATE.getHashValue());
-			Engine::GetInstance()->loadState();
-		}
+	// if Asteroid count is <= 0, game over, goto title state
+	if(g_AsteroidCount <= 0 && (g_AsteroidArray[3]->isDestroyed()!=true || g_AsteroidArray[4]->isDestroyed()!= true))
+	{
+		// set the game over gui on the title screen
+		GUI::GUISystem::GetInstance()->GetPage(ID_TITLE_PAGE.getStr())->GetComponent(ID_GAMEOVER_CMPNT.getStr())->SetLabel(ID_GAMEOVER.getStr());
+		// change to the title screen
+		StateManager::GetInstance()->makeCurrentState(ID_TITLE_STATE.getHashValue());
+		Engine::GetInstance()->loadState();
+	}
 }
 
 void MainGameState::checkLevel()
 {
-	// if the enemy count for the current level is 0, change level
-	if(g_EnemyCount == 0 || (g_AsteroidCount == 0 && 
+	// if the enemy count for the current level is <= 0, change level
+	if(g_EnemyCount <= 0 || (g_AsteroidCount <= 0 && 
 								g_AsteroidArray[3]->isDestroyed()==true && 
 									g_AsteroidArray[4]->isDestroyed()==true))
 	{
@@ -644,7 +603,7 @@ void MainGameState::checkLevel()
 		{
 			g_CurrentLevel = 1; // reset the current level to 1
 			++g_CurrentRound; // change the round
-			if(g_CurrentRound > 10)
+			if(g_CurrentRound > MAX_ROUNDS)
 			{
 				// change to the title screen
 				// TODO: i  should really make "You beat the game" state
@@ -665,17 +624,14 @@ void MainGameState::checkLevel()
 
 void MainGameState::checkPlayers()
 {
-	// finally, check if the player is within the viewable area
-	// only do this when players are visible and alive
-	if(g_pPlayer1->isVisible() && g_pPlayer1->getCurrentState() == ALIVE)
-	{
-		const float maxHeight = m_PlayHeight;
-		const float maxWidth = m_PlayWidth;
+	const float maxHeight = m_PlayHeight;
+	const float maxWidth = m_PlayWidth;
 
-		// clamp the x,y values for player 1#
+	// clamp player 1 if visible and alive
+	if(g_pPlayer1 != NULL && g_pPlayer1->isVisible() && g_pPlayer1->getCurrentState() == ALIVE)
+	{
 		if(g_pPlayer1->getPosition().x > maxWidth)
 		{
-			// we apply a force in the opposite direction of travel
 			g_pPlayer1->AddForce(Vector2f(-1.0f, 0.0f)*3000);
 			g_pPlayer1->turnLeft();
 		}
@@ -694,33 +650,30 @@ void MainGameState::checkPlayers()
 			g_pPlayer1->AddForce(Vector2f(0.0f,1.0f)*3000);
 			g_pPlayer1->turnLeft();
 		}
-	
-		// update player 2 if the number of players is 2. Like player1, only update if it's visible and alive	
-		if(g_Settings.NumPlayers == 2 && g_pPlayer2->isVisible() && g_pPlayer2->getCurrentState() == ALIVE)
+	}
+
+	// clamp player 2 independently of player 1's alive/respawn state
+	if(g_Settings.NumPlayers == 2 && g_pPlayer2 != NULL && g_pPlayer2->isVisible() && g_pPlayer2->getCurrentState() == ALIVE)
+	{
+		if(g_pPlayer2->getPosition().x > maxWidth)
 		{
-			// clamp the x,y values for player 2
-			// clamp the x,y values for player 1#
-			if(g_pPlayer2->getPosition().x > maxWidth)
-			{
-				// we apply a force in the opposite direction of travel
-				g_pPlayer2->AddForce(Vector2f(-1.0f, 0.0f)*3000);
-				g_pPlayer2->turnLeft();
-			}
-			if(g_pPlayer2->getPosition().x < 0.0f)
-			{
-				g_pPlayer2->AddForce(Vector2f(1.0f,0.0f)*3000);
-				g_pPlayer2->turnLeft();
-			}
-			if(g_pPlayer2->getPosition().y > maxHeight)
-			{
-				g_pPlayer2->AddForce(Vector2f(0.0f,-1.0f)*3000);
-				g_pPlayer2->turnLeft();
-			}
-			if(g_pPlayer2->getPosition().y < 0.0f)
-			{
-				g_pPlayer2->AddForce(Vector2f(0.0f,1.0f)*3000);
-				g_pPlayer2->turnLeft();
-			}
+			g_pPlayer2->AddForce(Vector2f(-1.0f, 0.0f)*3000);
+			g_pPlayer2->turnLeft();
+		}
+		if(g_pPlayer2->getPosition().x < 0.0f)
+		{
+			g_pPlayer2->AddForce(Vector2f(1.0f,0.0f)*3000);
+			g_pPlayer2->turnLeft();
+		}
+		if(g_pPlayer2->getPosition().y > maxHeight)
+		{
+			g_pPlayer2->AddForce(Vector2f(0.0f,-1.0f)*3000);
+			g_pPlayer2->turnLeft();
+		}
+		if(g_pPlayer2->getPosition().y < 0.0f)
+		{
+			g_pPlayer2->AddForce(Vector2f(0.0f,1.0f)*3000);
+			g_pPlayer2->turnLeft();
 		}
 	}
 
@@ -811,23 +764,24 @@ void MainGameState::enemyDestroyedByBullet(IEntity *pEnemy, IEntity *pBullet)
 	pEnemy->setCurrentState(DEAD);
 	pEnemy->setVisible(false);
 
-	// only set the owning if it isn't null, else we get a error
-	// when we use "Get
-	IEntity *pOwner = pEnemy->GetOwner();
-	if(pOwner != NULL)
+	// On an enemy, Owning points to the targeted asteroid (and the asteroid's Owner points back)
+	IEntity *pOwning = pEnemy->GetOwning();
+	if(pOwning != NULL)
 	{
-		pEnemy->GetOwning()->SetOwner(NULL);
+		pOwning->SetOwner(NULL);
+		pEnemy->SetOwning(NULL);
 	}
 
-	pEnemy->SetOwning(NULL);
-
 	m_pSoundsystem->play(8); // play the explosion sound
+
+	const int roundIdx = (g_CurrentRound >= 1 && g_CurrentRound <= MAX_ROUNDS) ? (g_CurrentRound - 1) : 0;
+	const int levelIdx = (g_CurrentLevel >= 1 && g_CurrentLevel <= 6) ? (g_CurrentLevel - 1) : 0;
 
 	if(pBullet->getEntityId() == ID_BULLET1_A.getHashValue() || pBullet->getEntityId() == ID_BULLET1_B.getHashValue() ||
 		pBullet->getEntityId() == ID_BULLET1_C.getHashValue() || pBullet->getEntityId() == ID_BULLET1_D.getHashValue()) // player1's bullet hit the enemy
 	{
 		// increase player1's score
-		g_Player1Score += m_Round[g_CurrentRound-1].rLevels[g_CurrentLevel-1].Points;
+		g_Player1Score += m_Round[roundIdx].rLevels[levelIdx].Points;
 	}
 	else // *MUST* be player2's bullet
 	{
@@ -835,7 +789,7 @@ void MainGameState::enemyDestroyedByBullet(IEntity *pEnemy, IEntity *pBullet)
 		if(pBullet->getEntityId() == ID_BULLET2_A.getHashValue() || pBullet->getEntityId() == ID_BULLET2_B.getHashValue() ||
 			pBullet->getEntityId() == ID_BULLET2_C.getHashValue() || pBullet->getEntityId() == ID_BULLET2_D.getHashValue())
 		{
-			g_Player2Score += m_Round[g_CurrentRound-1].rLevels[g_CurrentLevel-1].Points;
+			g_Player2Score += m_Round[roundIdx].rLevels[levelIdx].Points;
 		}
 	}
 
@@ -851,8 +805,10 @@ void MainGameState::playerDestroyedByEnemy(IEntity *pPlayer)
 		pPlayer->setCurrentState(DEAD);
 		//reset the player position
 		Vector2f pos_player1(m_PlayWidth + 20, m_PlayHeight / 2);
-		//// reset player position
 		pPlayer->setCurrentSpeed(0.0f);
+		pPlayer->setVelocity(Vector2f(0.0f, 0.0f));
+		pPlayer->SetAcceleration(Vector2f(0.0f, 0.0f));
+		pPlayer->ClearForce();
 		pPlayer->setAngle(90.0f);
 		pPlayer->setPosition(pos_player1);
 		pPlayer->reset(); // re spawn the player
@@ -865,8 +821,10 @@ void MainGameState::playerDestroyedByEnemy(IEntity *pPlayer)
 			pPlayer->setCurrentState(DEAD);
 			//reset the player position
 			Vector2f pos_player2(-20, m_PlayHeight / 2);
-			//// reset player position
 			pPlayer->setCurrentSpeed(0.0f);
+			pPlayer->setVelocity(Vector2f(0.0f, 0.0f));
+			pPlayer->SetAcceleration(Vector2f(0.0f, 0.0f));
+			pPlayer->ClearForce();
 			pPlayer->setAngle(270.0f);
 			pPlayer->setPosition(pos_player2);
 			pPlayer->reset(); // re spawn the player
@@ -882,45 +840,44 @@ void MainGameState::AsteroidDestroyedByPlayer(IEntity *pAsteroid,IEntity *pPlaye
 	pAsteroid->setCurrentState(DEAD);
 	pAsteroid->setVisible(false);
 
-	// only set the owning if it isn't null, else we get a error
-	// when we use "Get
+	// On an asteroid, Owner points to the claiming enemy (and the enemy's Owning points back)
 	IEntity *pOwner = pAsteroid->GetOwner();
 	if(pOwner != NULL)
 	{
-		pAsteroid->GetOwning()->SetOwner(NULL);
+		pOwner->SetOwning(NULL);
+		pAsteroid->SetOwner(NULL);
 	}
-
-	pAsteroid->SetOwning(NULL);
 
 	// test if the player is player1
 	if(pPlayer->getEntityId() == g_pPlayer1->getEntityId())
 	{
 		pPlayer->setCurrentState(DEAD);
-		//reset the player position
 		Vector2f pos_player1(m_PlayWidth + 20, m_PlayHeight / 2);
-		//// reset player position
 		pPlayer->setCurrentSpeed(0.0f);
+		pPlayer->setVelocity(Vector2f(0.0f, 0.0f));
+		pPlayer->SetAcceleration(Vector2f(0.0f, 0.0f));
+		pPlayer->ClearForce();
 		pPlayer->setAngle(90.0f);
 		pPlayer->setPosition(pos_player1);
 		pPlayer->reset(); // re spawn the player
 	}
 	else // the other player *MUST* be player 2
 	{
-		// add a further check just in-case though
 		if(g_Settings.NumPlayers == 2)
 		{
 			pPlayer->setCurrentState(DEAD);
-			//reset the player position
 			Vector2f pos_player2(-20, m_PlayHeight / 2);
-			//// reset player position
 			pPlayer->setCurrentSpeed(0.0f);
+			pPlayer->setVelocity(Vector2f(0.0f, 0.0f));
+			pPlayer->SetAcceleration(Vector2f(0.0f, 0.0f));
+			pPlayer->ClearForce();
 			pPlayer->setAngle(270.0f);
 			pPlayer->setPosition(pos_player2);
 			pPlayer->reset(); // re spawn the player
 		}
 	}
 
-	// decrease the enemy count
+	// decrease the asteroid count
 	--g_AsteroidCount;
 
 	Logger::GetInstance()->printMsg(INFO, "Decreasing Asteroid count");
@@ -935,21 +892,29 @@ void MainGameState::AsteroidDestroyedByBullet( IEntity *pAsteroid, IEntity *pBul
 	pAsteroid->setCurrentState(DEAD);
 	pAsteroid->setVisible(false);
 
+	IEntity *pOwner = pAsteroid->GetOwner();
+	if(pOwner != NULL)
+	{
+		pOwner->SetOwning(NULL);
+		pAsteroid->SetOwner(NULL);
+	}
+
 	m_pSoundsystem->play(8); // play the explosion sound
 
+	const int roundIdx = (g_CurrentRound >= 1 && g_CurrentRound <= MAX_ROUNDS) ? (g_CurrentRound - 1) : 0;
+	const int levelIdx = (g_CurrentLevel >= 1 && g_CurrentLevel <= 6) ? (g_CurrentLevel - 1) : 0;
+
 	if(pBullet->getEntityId() == ID_BULLET1_A.getHashValue() || pBullet->getEntityId() == ID_BULLET1_B.getHashValue() ||
-		pBullet->getEntityId() == ID_BULLET1_C.getHashValue() || pBullet->getEntityId() == ID_BULLET1_D.getHashValue()) // player1's bullet hit the enemy
+		pBullet->getEntityId() == ID_BULLET1_C.getHashValue() || pBullet->getEntityId() == ID_BULLET1_D.getHashValue()) // player1's bullet hit the asteroid
 	{
-		// increase player1's score
-		g_Player1Score += m_Round[g_CurrentRound-1].rLevels[g_CurrentLevel-1].Points;
+		g_Player1Score += m_Round[roundIdx].rLevels[levelIdx].Points;
 	}
 	else // *MUST* be player2's bullet
 	{
-		// check though
 		if(pBullet->getEntityId() == ID_BULLET2_A.getHashValue() || pBullet->getEntityId() == ID_BULLET2_B.getHashValue() ||
 			pBullet->getEntityId() == ID_BULLET2_C.getHashValue() || pBullet->getEntityId() == ID_BULLET2_D.getHashValue())
 		{
-			g_Player2Score += m_Round[g_CurrentRound-1].rLevels[g_CurrentLevel-1].Points;
+			g_Player2Score += m_Round[roundIdx].rLevels[levelIdx].Points;
 		}
 	}
 
@@ -964,24 +929,23 @@ void MainGameState::enemyDestroyedByPlayer(IEntity *pEnemy, IEntity *pPlayer)
 	pEnemy->setCurrentState(DEAD);
 	pEnemy->setVisible(false);
 
-	// only set the owning if it isn't null, else we get a error
-	// when we use "Get
-	IEntity *pOwner = pEnemy->GetOwner();
-	if(pOwner != NULL)
+	// On an enemy, Owning points to the targeted asteroid (and the asteroid's Owner points back)
+	IEntity *pOwning = pEnemy->GetOwning();
+	if(pOwning != NULL)
 	{
-		pEnemy->GetOwning()->SetOwner(NULL);
+		pOwning->SetOwner(NULL);
+		pEnemy->SetOwning(NULL);
 	}
-
-	pEnemy->SetOwning(NULL);
 
 	// test if the player is player1
 	if(pPlayer->getEntityId() == g_pPlayer1->getEntityId())
 	{
 		pPlayer->setCurrentState(DEAD);
-		//reset the player position
 		Vector2f pos_player1(m_PlayWidth + 20, m_PlayHeight / 2);
-		//// reset player position
 		pPlayer->setCurrentSpeed(0.0f);
+		pPlayer->setVelocity(Vector2f(0.0f, 0.0f));
+		pPlayer->SetAcceleration(Vector2f(0.0f, 0.0f));
+		pPlayer->ClearForce();
 		pPlayer->setAngle(90.0f);
 		pPlayer->setPosition(pos_player1);
 		pPlayer->reset(); // re spawn the player
@@ -1021,14 +985,15 @@ void MainGameState::update()
 {
 	processInput();
 
-	detectCollisions();
-
 	EntityList::iterator it = m_Entities.begin();
 	while(it != m_Entities.end())
 	{
-		(*it)->update();
+		if (*it != NULL && dynamic_cast<Bullet*>(*it) == NULL && dynamic_cast<Laser*>(*it) == NULL)
+			(*it)->update();
 		++it;
 	}
+
+	detectCollisions();
 
 	// update the game logic
 	updateGameLogic();
@@ -1129,272 +1094,207 @@ void MainGameState::setNewGame(bool ng, GameSettings set)
 
 	g_Settings.NumPlayers = set.NumPlayers;
 	g_Settings.Difficulty = set.Difficulty;
+	m_nGameMode = (set.Difficulty == HARD) ? 1 : 0;
 
 	if(g_Settings.Difficulty == NORMAL)
 	{
-		// modify the AI
 		Logger::GetInstance()->printMsg(INFO, "[GameState] - Normal difficulty");
 	}
 	else if(g_Settings.Difficulty == HARD)
 	{		
 		Logger::GetInstance()->printMsg(INFO, "[GameState] - Hard difficulty");
 	}
-
-
-	if(ng == true && m_bHasAlreadyStarted == true)
-		reset();
-	else
-		start();
+	// Caller (TitleScreenState) calls Engine::GetInstance()->loadState(), which invokes start()
+	// where reset() is run if m_bNewGame && m_bHasAlreadyStarted.
 }
 
 void MainGameState::detectCollisions()
 {
-	// go through the list of entities and test against their collision primitives
-
-	for(int i=0; i < m_Entities.size(); ++i)
+	for(size_t i = 0; i < m_Entities.size(); ++i)
 	{
-		CollisionPrimitive *pPrim1 = m_Entities[i]->getCollisionPrimitive();
+		IEntity *pEnt1 = m_Entities[i];
+		if (pEnt1 == NULL)
+			continue;
+		CollisionPrimitive *pPrim1 = pEnt1->getCollisionPrimitive();
+		if (pPrim1 == NULL || !pPrim1->isVisible())
+			continue;
 
-		// make sure the collidable is visible & a circle
-		if((pPrim1->isVisible() && (pPrim1->getType() == CIRCLE_TYPE)))
+		// Skip players that are not actively ALIVE (prevents spawn-killing)
+		if ((pEnt1->getEntityId() == ID_PLAYER1.getHashValue() || pEnt1->getEntityId() == ID_PLAYER2.getHashValue()) &&
+			pEnt1->getCurrentState() != ALIVE)
+			continue;
+
+		for(size_t j = i + 1; j < m_Entities.size(); ++j)
 		{
-			// loop through the list again checking against other circles
-			for(int j=i+1; j < m_Entities.size(); ++j)
+			IEntity *pEnt2 = m_Entities[j];
+			if (pEnt2 == NULL)
+				continue;
+			CollisionPrimitive *pPrim2 = pEnt2->getCollisionPrimitive();
+			if (pPrim2 == NULL || !pPrim2->isVisible())
+				continue;
+
+			if ((pEnt2->getEntityId() == ID_PLAYER1.getHashValue() || pEnt2->getEntityId() == ID_PLAYER2.getHashValue()) &&
+				pEnt2->getCurrentState() != ALIVE)
+				continue;
+
+			PrimitiveType t1Type = pPrim1->getType();
+			PrimitiveType t2Type = pPrim2->getType();
+
+			if (t1Type == CIRCLE_TYPE && t2Type == LINE_TYPE)
 			{
-				CollisionPrimitive *pPrim2 = m_Entities[j]->getCollisionPrimitive();
-
-				// if it's not a circle 
-				// do the line test first because these can probably appear out of nowhere from the enemy
-				if((pPrim2->isVisible() && (pPrim2->getType() == LINE_TYPE)))
-				{
-					// perform the circle line test
-					const CollisionCircle *t1 = (CollisionCircle*) pPrim1;
-					const CollisionLine *t2 = (CollisionLine*) pPrim2;
-
-					bool test = CollisionDetector::circleAndLine(*t1, *t2);
-					if(test)
-					{
-						IEntity *pEnt1 = m_Entities[i];
-						IEntity *pEnt2 = m_Entities[j];
-
-						handleCollision(pEnt1, pEnt2);
-					}
-				}
-
-				if((pPrim2->isVisible() && (pPrim2->getType() == CIRCLE_TYPE)))
-				{
-					// perform the circle circle test
-					// we've established they're circle so it's safe to cast
-					const CollisionCircle *t1 = (CollisionCircle*) pPrim1;
-					const CollisionCircle *t2 = (CollisionCircle*) pPrim2;
-
-					bool test = CollisionDetector::circleAndCircle(*t1, *t2);
-					if(test)
-					{
-						IEntity *pEnt1 = m_Entities[i];
-						IEntity *pEnt2 = m_Entities[j];
-
-						// handle collisions
-						handleCollision(pEnt1, pEnt2);
-					}
-				}
+				const CollisionCircle *c1 = static_cast<const CollisionCircle*>(pPrim1);
+				const CollisionLine *l2 = static_cast<const CollisionLine*>(pPrim2);
+				if (CollisionDetector::circleAndLine(*c1, *l2))
+					handleCollision(pEnt1, pEnt2);
+			}
+			else if (t1Type == LINE_TYPE && t2Type == CIRCLE_TYPE)
+			{
+				const CollisionLine *l1 = static_cast<const CollisionLine*>(pPrim1);
+				const CollisionCircle *c2 = static_cast<const CollisionCircle*>(pPrim2);
+				if (CollisionDetector::circleAndLine(*c2, *l1))
+					handleCollision(pEnt2, pEnt1);
+			}
+			else if (t1Type == CIRCLE_TYPE && t2Type == CIRCLE_TYPE)
+			{
+				const CollisionCircle *c1 = static_cast<const CollisionCircle*>(pPrim1);
+				const CollisionCircle *c2 = static_cast<const CollisionCircle*>(pPrim2);
+				if (CollisionDetector::circleAndCircle(*c1, *c2))
+					handleCollision(pEnt1, pEnt2);
 			}
 		}
 	}
-	
 }
 
 
 void MainGameState::handleCollision(IEntity *ent1, IEntity *ent2)
 {
-	// we're only concerned with enemy-player, laser-player, bullet-enemy collisions	
+	if (ent1 == NULL || ent2 == NULL)
+		return;
 
-	// we can put  player 1 as ent1 because player1 is guaranteed to be added to the entity list first
-	if(ent1->getEntityId() == ID_PLAYER1.getHashValue())
-	{
-		if(ent2->getEntityId() == ID_LASER.getHashValue())
+	auto isLaser = [](IEntity *e) -> bool {
+		return dynamic_cast<Laser*>(e) != NULL;
+	};
+	auto isAsteroid = [](IEntity *e) -> bool {
+		unsigned long id = e->getEntityId();
+		for (int i = 0; i < MAX_AsteroidS; ++i)
+			if (id == ID_AsteroidS[i].getHashValue())
+				return true;
+		return false;
+	};
+	auto isEnemy = [](IEntity *e) -> bool {
+		unsigned long id = e->getEntityId();
+		for (int i = 0; i < 10; ++i)
+			if (id == ID_ENEMIES[i].getHashValue())
+				return true;
+		return false;
+	};
+	auto isBullet = [](IEntity *e) -> bool {
+		unsigned long id = e->getEntityId();
+		return id == ID_BULLET1_A.getHashValue() || id == ID_BULLET1_B.getHashValue() ||
+		       id == ID_BULLET1_C.getHashValue() || id == ID_BULLET1_D.getHashValue() ||
+		       id == ID_BULLET2_A.getHashValue() || id == ID_BULLET2_B.getHashValue() ||
+		       id == ID_BULLET2_C.getHashValue() || id == ID_BULLET2_D.getHashValue();
+	};
+	auto separatePlayerFromAsteroid = [this](IEntity *player, IEntity *asteroid) {
+		Vector2f delta = player->getPosition() - asteroid->getPosition();
+		float dist = delta.length();
+		float minDist = 36.0f;
+		if (dist <= 1e-4f)
 		{
-			playerDestroyedByEnemy(ent1);
-			
-			SoundManager::GetInstance()->getSoundSystem()->play(8);
-			std::cout << "Player hit by laser!" << std::endl;
-		}
-
-		if(ent2->getEntityId() == ID_Asteroid1.getHashValue() ||
-			ent2->getEntityId() == ID_Asteroid2.getHashValue() || 
-			ent2->getEntityId() == ID_Asteroid3.getHashValue() || 
-			ent2->getEntityId() == ID_Asteroid4.getHashValue() || 
-			ent2->getEntityId() == ID_Asteroid5.getHashValue() || 
-			ent2->getEntityId() == ID_Asteroid6.getHashValue() || 
-			ent2->getEntityId() == ID_Asteroid7.getHashValue() ||
-			ent2->getEntityId() == ID_Asteroid8.getHashValue()) // don't really care what Asteroid it is
-		{
-			//rng.randomise();
-			// get a random position within the radius of the player
-			float posx = m_Rng.random(); // this will give us a value between 0 - 1 to add to the current position of the player
-			float posy = m_Rng.random();
-
-			int neg = (int)m_Rng.random();
-			if(neg == 1)
-			{
-				// make the new positions negative
-				posx = -posx;
-				posy = -posy;
-			}
-
-			posx += ent1->getPosition().x;
-			posy += ent1->getPosition().y;
-
-			// set the position
-			ent1->setPosition(Vector2f(posx, posy));
-		}
-
-		// for some reason, find doesn't work!?
-		if(ent2->getEntityId() == ID_ENEMIES[0].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[1].getHashValue() || 
-			ent2->getEntityId() == ID_ENEMIES[2].getHashValue() || 
-			ent2->getEntityId() == ID_ENEMIES[3].getHashValue() || 
-			ent2->getEntityId() == ID_ENEMIES[4].getHashValue() || 
-			ent2->getEntityId() == ID_ENEMIES[5].getHashValue() || 
-			ent2->getEntityId() == ID_ENEMIES[6].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[7].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[8].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[9].getHashValue())
-		{
-			// the player collided with the enemy, tell the main game state about it
-			enemyDestroyedByPlayer(ent2, ent1); 
-			SoundManager::GetInstance()->getSoundSystem()->play(8);
-		}
-	}
-
-	// do the collision stuff for player2 & Asteroid
-	if(ent1->getEntityId() == ID_PLAYER2.getHashValue() || ent2->getEntityId() == ID_PLAYER2.getHashValue())
-	{
-		if(ent2->getEntityId() == ID_LASER.getHashValue() || ent1->getEntityId() == ID_LASER.getHashValue())
-		{
-			if(ent2->getEntityId() == ID_PLAYER2.getHashValue())
-			{
-				playerDestroyedByEnemy(ent2);
-			}
-			else
-			{
-				playerDestroyedByEnemy(ent1);
-			}
-			
-			SoundManager::GetInstance()->getSoundSystem()->play(8);
-			std::cout << "Player hit by laser!" << std::endl;
-		}
-
-		if(ent2->getEntityId() == ID_Asteroid1.getHashValue() || ent1->getEntityId() == ID_Asteroid1.getHashValue() ||
-			ent2->getEntityId() == ID_Asteroid2.getHashValue() || ent1->getEntityId() == ID_Asteroid2.getHashValue() ||
-			ent2->getEntityId() == ID_Asteroid3.getHashValue() || ent1->getEntityId() == ID_Asteroid3.getHashValue() ||
-			ent2->getEntityId() == ID_Asteroid4.getHashValue() || ent1->getEntityId() == ID_Asteroid4.getHashValue() ||
-			ent2->getEntityId() == ID_Asteroid5.getHashValue() || ent1->getEntityId() == ID_Asteroid5.getHashValue() ||
-			ent2->getEntityId() == ID_Asteroid6.getHashValue() || ent1->getEntityId() == ID_Asteroid6.getHashValue() ||
-			ent2->getEntityId() == ID_Asteroid7.getHashValue() || ent1->getEntityId() == ID_Asteroid7.getHashValue() ||
-			ent2->getEntityId() == ID_Asteroid8.getHashValue() || ent1->getEntityId() == ID_Asteroid8.getHashValue())
-		{
-			//rng.setRandomSeed(1);
-			// get a random position within the radius of the player
-			float posx = m_Rng.random(); // this will give us a value between 0 - 1 to add to the current position of the player
-			float posy = m_Rng.random();
-
-			if(ent2->getEntityId() == ID_PLAYER2.getHashValue())
-			{
-				posx += ent2->getPosition().x;
-				posy += ent2->getPosition().y;
-				ent2->setPosition(Vector2f(posx, posy));
-			}
-			else
-			{
-				posx += ent1->getPosition().x;
-				posy += ent1->getPosition().y;
-				ent1->setPosition(Vector2f(posx, posy));
-			}
-			
-		}
-		// handle collision with enemies
-		if(ent2->getEntityId() == ID_ENEMIES[0].getHashValue() || ent1->getEntityId() == ID_ENEMIES[0].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[1].getHashValue() || ent1->getEntityId() == ID_ENEMIES[1].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[2].getHashValue() || ent1->getEntityId() == ID_ENEMIES[2].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[3].getHashValue() || ent1->getEntityId() == ID_ENEMIES[3].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[4].getHashValue() || ent1->getEntityId() == ID_ENEMIES[4].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[5].getHashValue() || ent1->getEntityId() == ID_ENEMIES[5].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[6].getHashValue() || ent1->getEntityId() == ID_ENEMIES[6].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[7].getHashValue() || ent1->getEntityId() == ID_ENEMIES[7].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[8].getHashValue() || ent1->getEntityId() == ID_ENEMIES[8].getHashValue() ||
-			ent2->getEntityId() == ID_ENEMIES[9].getHashValue() || ent1->getEntityId() == ID_ENEMIES[9].getHashValue())
-		{
-			// the player collided with the enemy, tell the main game state about it
-			if(ent2->getEntityId() == ID_PLAYER2.getHashValue())
-				enemyDestroyedByPlayer(ent1, ent2);
-			else
-				enemyDestroyedByPlayer(ent2, ent1);
-
-			
-			SoundManager::GetInstance()->getSoundSystem()->play(8);
-		}
-#ifdef _DEBUGMSG
-		
-		if(castEvent.entityIdB == ID_PLAYER2.getHashValue())
-		{
-			std::cout << "Player2 collided with " << "entity: " << pEnt1->getName() << std::endl;
+			float ang = m_Rng.random() * 2.0f * MathLib::PI;
+			delta = Vector2f(cos(ang), sin(ang));
 		}
 		else
 		{
-			std::cout << "Player2 collided with " << "entity: " << pEnt2->getName() << std::endl;
+			delta /= dist;
 		}
-#endif
+		if (dist < minDist)
+		{
+			player->setPosition(asteroid->getPosition() + delta * minDist);
+		}
+	};
+
+	const unsigned long id1 = ent1->getEntityId();
+	const unsigned long id2 = ent2->getEntityId();
+
+	// Player 1 collisions
+	if (id1 == ID_PLAYER1.getHashValue() || id2 == ID_PLAYER1.getHashValue())
+	{
+		IEntity *player = (id1 == ID_PLAYER1.getHashValue()) ? ent1 : ent2;
+		IEntity *other  = (player == ent1) ? ent2 : ent1;
+
+		if (isLaser(other))
+		{
+			playerDestroyedByEnemy(player);
+			if (SoundManager::GetInstance()->getSoundSystem())
+				SoundManager::GetInstance()->getSoundSystem()->play(8);
+		}
+		else if (isAsteroid(other))
+		{
+			separatePlayerFromAsteroid(player, other);
+		}
+		else if (isEnemy(other))
+		{
+			enemyDestroyedByPlayer(other, player);
+			if (SoundManager::GetInstance()->getSoundSystem())
+				SoundManager::GetInstance()->getSoundSystem()->play(8);
+		}
 	}
 
-	// bullet collisions
-	if(ent1->getEntityId() == ID_BULLET1_A.getHashValue() || ent1->getEntityId() == ID_BULLET1_B.getHashValue() ||
-			ent1->getEntityId() == ID_BULLET1_C.getHashValue() || ent1->getEntityId() == ID_BULLET1_D.getHashValue() ||
-			ent1->getEntityId() == ID_BULLET2_A.getHashValue() || ent1->getEntityId() == ID_BULLET2_B.getHashValue() ||
-			ent1->getEntityId() == ID_BULLET2_C.getHashValue() || ent1->getEntityId() == ID_BULLET2_D.getHashValue())
+	// Player 2 collisions
+	if (id1 == ID_PLAYER2.getHashValue() || id2 == ID_PLAYER2.getHashValue())
 	{
-		for(int i = 0; i < 10; ++i)
+		IEntity *player = (id1 == ID_PLAYER2.getHashValue()) ? ent1 : ent2;
+		IEntity *other  = (player == ent1) ? ent2 : ent1;
+
+		if (isLaser(other))
 		{
-			if(ent2->getEntityId() == ID_ENEMIES[i].getHashValue())
-			{
-				enemyDestroyedByBullet(ent2, ent1);
+			playerDestroyedByEnemy(player);
+			if (SoundManager::GetInstance()->getSoundSystem())
 				SoundManager::GetInstance()->getSoundSystem()->play(8);
-				break;
-			}
 		}
-		// this is for asteroid destroyed by bullet test 
-		// TODO: bit messy find another way to do this .....
-		for(int i = 0; i < g_AsteroidCount; ++i)
+		else if (isAsteroid(other))
 		{
-			if( ent2->getEntityId() == ID_Asteroid1.getHashValue() || ent1->getEntityId() == ID_Asteroid1.getHashValue() ||
-				ent2->getEntityId() == ID_Asteroid2.getHashValue() || ent1->getEntityId() == ID_Asteroid2.getHashValue() ||
-				ent2->getEntityId() == ID_Asteroid3.getHashValue() || ent1->getEntityId() == ID_Asteroid3.getHashValue() ||
-				ent2->getEntityId() == ID_Asteroid4.getHashValue() || ent1->getEntityId() == ID_Asteroid4.getHashValue() ||
-				ent2->getEntityId() == ID_Asteroid5.getHashValue() || ent1->getEntityId() == ID_Asteroid5.getHashValue() ||
-				ent2->getEntityId() == ID_Asteroid6.getHashValue() || ent1->getEntityId() == ID_Asteroid6.getHashValue() ||
-				ent2->getEntityId() == ID_Asteroid7.getHashValue() || ent1->getEntityId() == ID_Asteroid7.getHashValue() ||
-				ent2->getEntityId() == ID_Asteroid8.getHashValue() || ent1->getEntityId() == ID_Asteroid8.getHashValue())
-			{
-				AsteroidDestroyedByBullet(ent2, ent1);
+			separatePlayerFromAsteroid(player, other);
+		}
+		else if (isEnemy(other))
+		{
+			enemyDestroyedByPlayer(other, player);
+			if (SoundManager::GetInstance()->getSoundSystem())
 				SoundManager::GetInstance()->getSoundSystem()->play(8);
-				break;
-			}
+		}
+	}
+
+	// Bullet collisions (symmetric in argument order)
+	if (isBullet(ent1) || isBullet(ent2))
+	{
+		IEntity *bullet = isBullet(ent1) ? ent1 : ent2;
+		IEntity *target = (bullet == ent1) ? ent2 : ent1;
+
+		if (isEnemy(target))
+		{
+			enemyDestroyedByBullet(target, bullet);
+			if (SoundManager::GetInstance()->getSoundSystem())
+				SoundManager::GetInstance()->getSoundSystem()->play(8);
+		}
+		else if (isAsteroid(target))
+		{
+			AsteroidDestroyedByBullet(target, bullet);
+			if (SoundManager::GetInstance()->getSoundSystem())
+				SoundManager::GetInstance()->getSoundSystem()->play(8);
 		}
 	}
 }
 
 void MainGameState::render(IRenderer *renderer)
 {
-	float w = (float) renderer->getViewWidth();
-	float h = (float) renderer->getViewHeight();
-
 	renderer->bindTexture(m_Tex);
 	// create a quad that fills the screen & put a texture on it
 	glBegin(GL_QUADS);
-	glVertex2f(m_PlayWidth, m_PlayHeight); glTexCoord2f(0.0f, 1.0f);
-	glVertex2f(0.0f, m_PlayHeight); glTexCoord2f(0.0f, 0.0f);
-	glVertex2f(0.0, 0.0f); glTexCoord2f(1.0f, 0.0f);
-	glVertex2f(m_PlayWidth, 0.0f); glTexCoord2f(1.0f, 1.0f);
+	glTexCoord2f(1.0f, 1.0f); glVertex2f(m_PlayWidth, m_PlayHeight);
+	glTexCoord2f(0.0f, 1.0f); glVertex2f(0.0f, m_PlayHeight);
+	glTexCoord2f(0.0f, 0.0f); glVertex2f(0.0f, 0.0f);
+	glTexCoord2f(1.0f, 0.0f); glVertex2f(m_PlayWidth, 0.0f);
 	glEnd();
 	renderer->unbindTexture();
 

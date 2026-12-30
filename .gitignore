@@ -1,0 +1,38 @@
+# Visual Studio / MSVC build artifacts
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+*.sdf
+*.opensdf
+*.opendb
+*.VC.db
+*.VC.VC.opendb
+*.ipch
+*.pdb
+*.ilk
+*.obj
+*.pch
+*.idb
+*.tlog
+*.log
+*.lastbuildstate
+*.unsuccessfulbuild
+*.aps
+*.ncb
+*.bsc
+*.sbr
+*.exp
+*.lib
+!Asteroid Demo_RRK/3rdParty/**/lib/*.lib
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~

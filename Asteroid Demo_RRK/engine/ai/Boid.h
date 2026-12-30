@@ -1,6 +1,7 @@
-#include "..\..\game\objects\Enemy.h"
-#include "..\..\common\utils\Utils.h"
-#include "..\..\common\utils\MathLib.h"
+#pragma once
+#include "../../game/objects/Enemy.h"
+#include "../../common/utils/Utils.h"
+#include "../../common/utils/MathLib.h"
 #include "d3dx9math.h"
 using namespace std;
 

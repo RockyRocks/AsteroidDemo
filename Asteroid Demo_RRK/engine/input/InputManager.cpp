@@ -7,8 +7,7 @@ InputManager::InputManager()
 
 InputManager::~InputManager()
 {
-	if(m_Controller != NULL)
-		delete m_Controller;
+	stop();
 }
 
 bool InputManager::start()

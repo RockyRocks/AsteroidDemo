@@ -1,24 +1,22 @@
 #ifndef __ENGINE_H
 #define __ENGINE_H
 
-#include "ai\AIEngine.h"
-#include "..\game\objects\EntityManager.h"
-#include "..\common\StateManager\StateManager.h"
-#include "..\common\StateManager\IState.h"
+#include "ai/AIEngine.h"
+#include "../game/objects/EntityManager.h"
+#include "../common/StateManager/StateManager.h"
+#include "../common/StateManager/IState.h"
 
-#include "gfx\TextureManager.h"
-#include "gfx\GraphicsManager.h"
-#include "input\InputManager.h"
-#include "sound\SoundManager.h"
-#include "ui\GUISystem.h"
+#include "gfx/TextureManager.h"
+#include "gfx/GraphicsManager.h"
+#include "input/InputManager.h"
+#include "sound/SoundManager.h"
+#include "ui/GUISystem.h"
 
-#include "..\game\objects\EntityManager.h"
-
-#include "..\common\utils\Singleton.h"
+#include "../common/utils/Singleton.h"
 #include <glut.h>
 
 #ifdef _WIN32
-#include "..\common\timer\WinTimer.h"
+#include "../common/timer/WinTimer.h"
 #endif
 
 // Engine Description
@@ -29,7 +27,7 @@
 // perform the task specified by the system pointer.
 class Engine : public Singleton<Engine>
 {
-	friend Singleton<Engine>;
+	friend class Singleton<Engine>;
 
 public:
 	void start();
@@ -68,7 +66,7 @@ private:
 	Engine();
 	~Engine();
 	Engine(const Engine&);
-	Engine& operator=(const Engine);
+	Engine& operator=(const Engine&);
 
 private:	
 	bool m_bDoExit;
@@ -78,7 +76,9 @@ private:
 	IState* m_pCurrentState;
 	TextureManager *m_TextureManager;
 	GUI::GUISystem *m_pGUIsystem;
+#ifdef _WIN32
 	WinTimer *m_pTimer;
+#endif
 };
 
 inline TextureManager * Engine::getTextureManager()
@@ -113,7 +113,11 @@ inline IRenderer * Engine::getRenderer()
 
 inline float Engine::getDt()
 {
-	return m_pTimer->getDeltaTime();
+#ifdef _WIN32
+	return m_pTimer ? m_pTimer->getDeltaTime() : 0.0f;
+#else
+	return g_TimeStep;
+#endif
 }
 
 inline void Engine::doExit(bool exit)

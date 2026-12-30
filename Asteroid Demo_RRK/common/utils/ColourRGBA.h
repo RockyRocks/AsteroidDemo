@@ -3,9 +3,10 @@
 
 #ifdef _WIN32
 	#define WIN32_LEAN_AND_MEAN
-	#include <Windows.h>
+	#include <windows.h>
 #else
-	typedef unsigned long DWORD
+	#include <cstdint>
+	typedef uint32_t DWORD;
 #endif
 
 // Clamps colour in the range 0.0 - 1.0
@@ -13,7 +14,7 @@ inline void ColourClamp(float &x) { if(x<0.0f) x=0.0f; if(x>1.0f) x=1.0f; }
 
 /* Colour class. Note that the HWColour methods pack the floats in a DWORD which
 could be useful for the PSP/GC consoles */
-/* The RGBA stored is 8-bits for each channel, so R8G8B8A8 format */
+/* The packed HWColour format is 8-bits per channel in A8R8G8B8 order */
 class ColourRGBA
 {
 public:
@@ -81,11 +82,13 @@ public:
 
 	void setHWColour(DWORD col) 
 	{	
-		a = (col>>24)/255.0f; r = ((col>>16) & 0xFF)/255.0f; g = ((col>>8) & 0xFF)/255.0f; b = (col & 0xFF)/255.0f;	
+		a = ((col>>24) & 0xFF)/255.0f; r = ((col>>16) & 0xFF)/255.0f; g = ((col>>8) & 0xFF)/255.0f; b = (col & 0xFF)/255.0f;	
 	}
 	DWORD getHWColour() const
 	{
-		return (DWORD(a*255.0f)<<24) + (DWORD(r*255.0f)<<16) + (DWORD(g*255.0f)<<8) + DWORD(b*255.0f);	
+		float ca = a, cr = r, cg = g, cb = b;
+		ColourClamp(ca); ColourClamp(cr); ColourClamp(cg); ColourClamp(cb);
+		return (DWORD(ca*255.0f)<<24) | (DWORD(cr*255.0f)<<16) | (DWORD(cg*255.0f)<<8) | DWORD(cb*255.0f);	
 	}
 };
 

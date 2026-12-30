@@ -1,12 +1,13 @@
 #include "BaseScene.h"
 
 BaseScene::BaseScene(const char *name)
-: m_Name(name)
+: m_Name(name ? name : "")
 {
 }
 
 BaseScene::~BaseScene()
 {
+	destroy();
 }
 
 EntityList * BaseScene::getEntityListPointer()
@@ -16,7 +17,8 @@ EntityList * BaseScene::getEntityListPointer()
 
 void BaseScene::addEntity(IEntity *ent)
 {
-	m_Entities.push_back(ent);
+	if (ent != NULL)
+		m_Entities.push_back(ent);
 }
 
 void BaseScene::destroy()
@@ -31,13 +33,13 @@ void BaseScene::destroy()
 	m_Entities.clear();
 }
 
-void BaseScene::update()
+void BaseScene::update(float)
 {
 	// go through the list of entites, updating as we go
 	EntityList::iterator it = m_Entities.begin();
 	while(it != m_Entities.end())
 	{
-		if((*it)->isVisible()) // only update the entity if it's visible
+		if((*it) != NULL && (*it)->isVisible()) // only update the entity if it's visible
 		{
 			(*it)->update();
 		}
@@ -45,14 +47,30 @@ void BaseScene::update()
 	}
 }
 
+void BaseScene::render(IRenderer *renderer)
+{
+	EntityList::iterator it = m_Entities.begin();
+	while(it != m_Entities.end())
+	{
+		if((*it) != NULL && (*it)->isVisible())
+		{
+			(*it)->render(renderer);
+		}
+		++it;
+	}
+}
+
 IEntity * BaseScene::getEntity(const char *name)
 {
+	if (name == NULL)
+		return NULL;
+
 	IEntity *pEnt = NULL;
 
 	EntityList::iterator it = m_Entities.begin();
 	while(it != m_Entities.end())
 	{
-		if((*it)->getName().compare(name)==0)
+		if((*it) != NULL && (*it)->getName().compare(name) == 0)
 		{
 			pEnt = (*it);
 			break;
@@ -69,7 +87,7 @@ IEntity * BaseScene::getEntity(unsigned long entityId)
 	EntityList::iterator it = m_Entities.begin();
 	while(it != m_Entities.end())
 	{
-		if((*it)->getEntityId() == entityId)
+		if((*it) != NULL && (*it)->getEntityId() == entityId)
 		{
 			pEnt = (*it);
 			break;
@@ -82,11 +100,29 @@ IEntity * BaseScene::getEntity(unsigned long entityId)
 
 bool BaseScene::removeEntity(const char *name)
 {
+	if (name == NULL)
+		return false;
+
+	for (EntityList::iterator it = m_Entities.begin(); it != m_Entities.end(); ++it)
+	{
+		if ((*it) != NULL && (*it)->getName().compare(name) == 0)
+		{
+			m_Entities.erase(it);
+			return true;
+		}
+	}
 	return false;
 }
 bool BaseScene::removeEntity(unsigned long entityId)
 {
-	// technically, we aren't removing anything
+	for (EntityList::iterator it = m_Entities.begin(); it != m_Entities.end(); ++it)
+	{
+		if ((*it) != NULL && (*it)->getEntityId() == entityId)
+		{
+			m_Entities.erase(it);
+			return true;
+		}
+	}
 	return false;
 }
 

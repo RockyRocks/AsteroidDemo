@@ -1,20 +1,21 @@
 #ifndef __WINTIMER_H
 #define __WINTIMER_H
 
-#include <windows.h>
-#include "..\utils\Singleton.h"
-
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <mmsystem.h>
+#include "../utils/Singleton.h"
 
 // WinTimer Description
 //
 // A windows only timer based on the implementation at NeHe.
 class WinTimer : public Singleton<WinTimer>
 {
-	friend Singleton<WinTimer>;
+	friend class Singleton<WinTimer>;
 
 public:
-	WinTimer();
 	void Update();
 	float Get_dt() const;
 	float GetTime() const;
@@ -24,11 +25,12 @@ public:
 	void setDeltaTime(const float dt);
 
 private:
+	WinTimer();
 	float m_DeltaTime;
 
 	float dt, td, td2;
 	__int64       frequency;									// Timer Frequency
-	float         resolution;									// Timer Resolution
+	double        resolution;									// Timer Resolution
 	unsigned long mm_timer_start;								// Multimedia Timer Start Value
 	unsigned long mm_timer_elapsed;								// Multimedia Timer Elapsed Time
 	bool		  performance_timer;							// Using The Performance Timer?

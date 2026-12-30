@@ -20,6 +20,8 @@ namespace Utils
 class RefCount
 {
 public:
+	RefCount() : count(0) {}
+
 	void AddRef()
 	{
 		count++;
@@ -44,10 +46,18 @@ public:
 		m_pRefCount->AddRef();
 	}
 
-	SmartPtr(T* pData)
+	explicit SmartPtr(T* pData)
 		: m_pData(pData), m_pRefCount(0)
 	{
-		m_pRefCount = new RefCount();
+		try
+		{
+			m_pRefCount = new RefCount();
+		}
+		catch (...)
+		{
+			delete pData;
+			throw;
+		}
 		m_pRefCount->AddRef();
 	}
 
@@ -63,7 +73,6 @@ public:
 		// Decrement the counter and delete if the count is 0
 		if(m_pRefCount->Release() == 0)
 		{
-			std::cout << "Destroying pointer " << std::endl;
 			delete m_pData;
 			delete m_pRefCount;
 		}
@@ -76,7 +85,17 @@ public:
 		return *m_pData;
 	}
 
+	const T& operator*() const
+	{
+		return *m_pData;
+	}
+
 	T* operator->()
+	{
+		return m_pData;
+	}
+
+	const T* operator->() const
 	{
 		return m_pData;
 	}

@@ -15,7 +15,8 @@ class SoundUtil
 	public:
 		SoundUtil();
 		~SoundUtil();
-		bool InitializeSound(char *cFileName, bool loop);
+		bool InitializeSound(const char *cFileName, bool loop);
+		void Destroy();
 		void PlaySound();
 		void StopSound();
 		void PauseSound();

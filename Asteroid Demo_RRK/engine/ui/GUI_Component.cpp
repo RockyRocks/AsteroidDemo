@@ -8,8 +8,8 @@
 namespace GUI
 {
 	GUI_Component::GUI_Component(const string& name)
+		: m_name(name), m_bSelected(false)
 	{
-		m_name = name;
 	}
 
 	GUI_Component::~GUI_Component(void)
@@ -33,22 +33,10 @@ namespace GUI
 
 	void GUI_Component::SetMiddlePosition()
 	{
-		// removed the hard-coded screen width
-		// Chi
-		static int screenWidth = GraphicsManager::GetInstance()->getWidth();
-		int isize = m_property.characters.size();
-		m_property.x = screenWidth/2-15*m_property.size*(int)isize/2;
+		int screenWidth = GraphicsManager::GetInstance()->getWidth();
+		int isize = static_cast<int>(m_property.characters.size());
+		m_property.x = static_cast<int>(screenWidth * 0.5f - 15.0f * m_property.size * isize * 0.5f);
 	}
-
-	//void GUI_Component::SetType(COMPONENT_TYPE type)
-	//{
-	//	m_type = type;
-	//}
-
-	//GUI_Component::COMPONENT_TYPE GUI_Component::GetType() const
-	//{
-	//	return m_type;
-	//}
 
 	void GUI_Component::SetSelected(bool b)
 	{
@@ -73,48 +61,32 @@ namespace GUI
 
 	void GUI_Component::Render()
 	{
-		//iterator pointing to start of a vector of type <Character*>
 		vector<Character*>::iterator charIter = m_property.characters.begin();
-
-			//Scale the letters
 		float size = m_property.size;
-		
 
-		glColor3fv(m_property.color.ptr());	
+		glPushAttrib(GL_CURRENT_BIT);
+		glColor4fv(m_property.color.ptr());	
 
-			//translate the letter to the position where we want to draw it
 		glPushMatrix();
-		glTranslatef(m_property.x, m_property.y, 0.f);
+		glTranslatef(static_cast<GLfloat>(m_property.x), static_cast<GLfloat>(m_property.y), 0.f);
 		glScalef(size, size, 1.f);
 
-		//Iterate through the elements in characters
-		for(charIter; charIter != m_property.characters.end(); charIter++) 
+		for(; charIter != m_property.characters.end(); ++charIter) 
 		{
+			if (*charIter == NULL)
+				continue;
 
-			//Pointer to the first element of the characters vector of type Point
-			vector<Character::Point> thePoints;
-			thePoints = (*charIter)->GetPointsVec();
-
-			//iterator pointing to the first element of characters vector
-			vector<Character::Point>::iterator pointIter = thePoints.begin();
-
+			const Character::PointsVec& thePoints = (*charIter)->GetPointsVec();
 			glBegin(GL_LINE_STRIP);
-			//Iterate through all the points in the vector and draw them
-			for(pointIter; pointIter != thePoints.end(); pointIter++) 
+			for(Character::PointsVec::const_iterator pointIter = thePoints.begin(); pointIter != thePoints.end(); ++pointIter) 
 			{
-				glVertex2f( pointIter->m_x, pointIter->m_y);
-				//glVertex2f( 0.f, 0.f);
-				//glVertex2f( 100.f, 0.f);
+				glVertex2f(pointIter->m_x, pointIter->m_y);
 			}
 			glEnd();
-			//do a translation so that the next character is alongside and not on top
-			//of the previous character drawn
 			glTranslatef(15.f, 0.f, 0.f);
 		}
 		glPopMatrix();
-
-		//glFlush();
-		//glutSwapBuffers();
+		glPopAttrib();
 	}
 
 	void GUI_Component::UpdateCharacters(const string& name)
@@ -123,12 +95,12 @@ namespace GUI
 		
 		Character* ptemp = 0;
 
-		int legth = name.size();
-		for (int i=0;i<legth;i++)
+		size_t length = name.size();
+		for (size_t i = 0; i < length; i++)
 		{
 			ptemp = GetCharacterManager().GetCharacterPointer(name[i]);
-			assert(ptemp != 0);
-			m_property.characters.push_back(ptemp);
+			if (ptemp != 0)
+				m_property.characters.push_back(ptemp);
 		}
 	}
 }

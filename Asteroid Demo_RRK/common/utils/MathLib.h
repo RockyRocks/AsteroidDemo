@@ -2,6 +2,7 @@
 #define __MATHLIB_H
 
 #include <cmath>
+#include <cstdlib>
 #include <iostream>
 #include <algorithm>
 
@@ -11,30 +12,21 @@ namespace MathLib
 	static const float PI = 3.1415926535f;
 
 	// Some useful functions
-	static float randFloat()
+	inline float randFloat()
 	{
-		return (float)rand() / ((float)RAND_MAX + 1);
+		return (float)rand() / ((float)RAND_MAX + 1.0f);
 	}
-	static float degToRad(float angle)
+	inline float degToRad(float angle)
 	{
 		return ((angle*PI) / 180.0f);
 	}
-	static float radToDeg(float angle)
+	inline float radToDeg(float angle)
 	{
 		return ((angle*180.0f) / PI);
 	}
-	static float round( float no )    
+	inline float round( float no )    
 	{
-		int x, temp;
-		float y;
-		temp = x = (int)no ; 
-		y = no -  x ; 
-		y*=100 ;
-		x = (int)y;
-		y-= x;  
-		if( y >= 0.5 )
-			x++;
-		return (float)(temp + x/100);
+		return std::floor(no * 100.0f + 0.5f) / 100.0f;
 	}
 	// Vector2f class
 	class Vector2f
@@ -68,7 +60,7 @@ namespace MathLib
 	// ****** Vector implementation
 	inline std::ostream &operator<<(std::ostream &output, const Vector2f &v)
 	{
-		std::cout << '(' << v.x << ", " << v.y << ')';
+		output << '(' << v.x << ", " << v.y << ')';
 		return output;
 	}
 	inline Vector2f operator*(float scalar, const Vector2f &v) {
@@ -140,11 +132,12 @@ namespace MathLib
 	}
 	inline void Vector2f::normalise() 
 	{
-		if(length() < 0)
+		float len = length();
+		if(len <= 0.0f)
 			std::cout << "Error, dividing by 0. Cannot normalise vector" << std::endl;
 		else
 		{
-			float m = 1.0f/length(); // check if length is 0
+			float m = 1.0f / len;
 			x *= m;
 			y *= m;
 		}
@@ -196,7 +189,7 @@ namespace MathLib
 
 	inline std::ostream &operator<<(std::ostream &output, const Vector3f &v)
 	{
-		std::cout << '(' << v.x << ", " << v.y << ", " << v.z << ')';
+		output << '(' << v.x << ", " << v.y << ", " << v.z << ')';
 		return output;
 	}
 
@@ -260,10 +253,16 @@ namespace MathLib
 	}
 	inline void Vector3f::normalise() 
 	{
-		float m = 1.0f/length();
-		x *= m;
-		y *= m;
-		z *= m;
+		float len = length();
+		if (len <= 0.0f)
+			std::cout << "Error, dividing by 0. Cannot normalise vector" << std::endl;
+		else
+		{
+			float m = 1.0f / len;
+			x *= m;
+			y *= m;
+			z *= m;
+		}
 	}
 	inline float Vector3f::dot(const Vector3f &rhs) const 
 	{
@@ -325,7 +324,7 @@ namespace MathLib
 
 		// Transposes the first 3 rows/columns (top left) in the matrix
 		/// and returns a new mtx44f
-		Matrix44f transposeM1();
+		Matrix44f transposeM1() const;
 
 		void rotate(const Vector3f &axis, const float angle);
 
@@ -371,15 +370,15 @@ namespace MathLib
 
 	inline Vector3f operator*(const Vector3f &lhs, const Matrix44f &rhs)
 	{
-		return Vector3f((lhs.x * rhs.mtx[0][0]) + (lhs.y * rhs.mtx[0][1]) + (lhs.z * rhs.mtx[0][2]),
-					   (lhs.x * rhs.mtx[1][0]) + (lhs.y * rhs.mtx[1][1]) + (lhs.z * rhs.mtx[1][2]),
-					   (lhs.x * rhs.mtx[2][0]) + (lhs.y * rhs.mtx[2][1]) + (lhs.z * rhs.mtx[2][2]));
+		return Vector3f((lhs.x * rhs.mtx[0][0]) + (lhs.y * rhs.mtx[1][0]) + (lhs.z * rhs.mtx[2][0]),
+					    (lhs.x * rhs.mtx[0][1]) + (lhs.y * rhs.mtx[1][1]) + (lhs.z * rhs.mtx[2][1]),
+					    (lhs.x * rhs.mtx[0][2]) + (lhs.y * rhs.mtx[1][2]) + (lhs.z * rhs.mtx[2][2]));
 	}
 
 	inline Vector2f operator*(const Vector2f &lhs, const Matrix44f &rhs)
 	{
-		return Vector2f((lhs.x * rhs.mtx[0][0]) + (lhs.y * rhs.mtx[0][1]) + (1.f * rhs.mtx[0][2]),
-						(lhs.x * rhs.mtx[1][0]) + (lhs.y * rhs.mtx[1][1]) + (1.f * rhs.mtx[1][2]));
+		return Vector2f((lhs.x * rhs.mtx[0][0]) + (lhs.y * rhs.mtx[1][0]) + rhs.mtx[3][0],
+						(lhs.x * rhs.mtx[0][1]) + (lhs.y * rhs.mtx[1][1]) + rhs.mtx[3][1]);
 	}
 	inline Matrix44f operator*(float scalar, const Matrix44f &rhs)
 	{
@@ -457,10 +456,10 @@ namespace MathLib
 	}
 	inline std::ostream &operator<<(std::ostream &output, const Matrix44f &m)
 	{
-		std::cout << "|m11=" << m[0][0] << "|m12=" << m[0][1] << "|m13=" << m[0][2] << "|m14=" << m[0][3] << "|" << std::endl;
-		std::cout << "|m21=" << m[0][0] << "|m22=" << m[0][1] << "|m23=" << m[0][2] << "|m24=" << m[0][3] << "|" << std::endl;
-		std::cout << "|m31=" << m[0][0] << "|m32=" << m[0][1] << "|m33=" << m[0][2] << "|m34=" << m[0][3] << "|" << std::endl;
-		std::cout << "|m41=" << m[0][0] << "|m42=" << m[0][1] << "|m43=" << m[0][2] << "|m44=" << m[0][3] << "|" << std::endl;
+		output << "|m11=" << m[0][0] << "|m12=" << m[0][1] << "|m13=" << m[0][2] << "|m14=" << m[0][3] << "|" << std::endl;
+		output << "|m21=" << m[1][0] << "|m22=" << m[1][1] << "|m23=" << m[1][2] << "|m24=" << m[1][3] << "|" << std::endl;
+		output << "|m31=" << m[2][0] << "|m32=" << m[2][1] << "|m33=" << m[2][2] << "|m34=" << m[2][3] << "|" << std::endl;
+		output << "|m41=" << m[3][0] << "|m42=" << m[3][1] << "|m43=" << m[3][2] << "|m44=" << m[3][3] << "|" << std::endl;
 
 		return output;
 	}

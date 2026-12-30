@@ -28,7 +28,7 @@ RenderWindow::RenderWindow()
 	 m_TranslationPos.push_back(vTempVert);
 	 vTempVert = Vector2f(-fTempPoints, -fTempPoints);
 	 m_TranslationPos.push_back(vTempVert);
-	 vTempVert = Vector2f(-fTempPoints, -fTempPoints);
+	 vTempVert = Vector2f(-fTempPoints, fTempPoints);
 	 m_TranslationPos.push_back(vTempVert);
 }
 
@@ -80,32 +80,34 @@ void RenderWindow::LoadCfgInfo()
 	}
 	else
 	{
-		while(!ifs.eof()) 
+		std::string key;
+		while(ifs >> key) 
 		{
-			char buffer[128];
-			ifs >> buffer;
-			if(string("Width") == buffer )
+			if(key == "Width")
 			{
-				ifs >> m_width;
+				int w = m_width;
+				if (ifs >> w && w > 0)
+					m_width = w;
 			}
-			else if(string("Height") == buffer )
+			else if(key == "Height")
 			{
-				ifs >> m_height;
+				int h = m_height;
+				if (ifs >> h && h > 0)
+					m_height = h;
 			}
-			else if(std::string("Bpp") == buffer )
+			else if(key == "Bpp")
 			{
 				ifs >> m_bpp;
 			}
-			else if( std::string("Refresh") == buffer )
+			else if(key == "Refresh")
 			{
 				ifs >> m_refresh;
 			}
-			else if( std::string("Fullscreen") == buffer )
+			else if(key == "Fullscreen")
 			{
 				ifs >> m_fullscreen;
 			}
 		}
-			// close the config file
 		ifs.close();
 	}
 }
@@ -131,7 +133,14 @@ void RenderWindow::start()
 		CheckForResolution();
 		sprintf_s(gameModeStr,"%dx%d:%d@%d",m_width,m_height,m_bpp,m_refresh);
 		glutGameModeString(gameModeStr);
-		glutEnterGameMode();
+		if (glutGameModeGet(GLUT_GAME_MODE_POSSIBLE))
+			glutEnterGameMode();
+		else
+		{
+			m_fullscreen = 0;
+			glutInitWindowSize(m_width,m_height);
+			glutCreateWindow("Asteroid-Demo");
+		}
 	}
 	else
 	{
@@ -142,6 +151,7 @@ void RenderWindow::start()
 	GraphicsManager::GetInstance()->setWidth(m_width);
 	GraphicsManager::GetInstance()->setHeight(m_height);
 
+	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 	glEnable(GL_LINE_SMOOTH);
 	glHint(GL_LINE_SMOOTH_HINT, GL_DONT_CARE);
 	glLineWidth(2.0f);
@@ -162,11 +172,18 @@ void RenderWindow::stop()
 
 void RenderWindow::ResizeWindow(int w, int h)
 {
-	
+	if (w <= 0 || h <= 0)
+		return;
+	m_width = w;
+	m_height = h;
+	GraphicsManager::GetInstance()->setWidth(m_width);
+	GraphicsManager::GetInstance()->setHeight(m_height);
+	SetviewProjection();
 }
 
 void RenderWindow::SetviewProjection()
 {
+	glViewport(0, 0, m_width, m_height);
 	glMatrixMode(GL_PROJECTION);
 	glLoadIdentity();
 	gluOrtho2D(0, m_width, 0, m_height);
@@ -177,15 +194,17 @@ void RenderWindow::SetviewProjection()
 void RenderWindow::preRender()
 {
 #ifdef _DEBUG
+	float dt = WinTimer::GetInstance()->getDeltaTime();
+	float fps = (dt > 0.0f) ? (1.0f / dt) : 0.0f;
 	std::string s = "Asteroid [DEBUG] Dt = ";
-	s.append(Utils::numberToString(WinTimer::GetInstance()->getDeltaTime()));
+	s.append(Utils::numberToString(dt));
 	s.append(" - Fps: ");
-	s.append(Utils::numberToString((1/WinTimer::GetInstance()->getDeltaTime())));
+	s.append(Utils::numberToString(fps));
 	glutSetWindowTitle(s.c_str());
 #endif
 
+	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 	glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT );
-	glClearColor(0.0, 0.0, 0.0, 1.0);
 }
 void RenderWindow::postRender()
 {
@@ -367,13 +386,12 @@ bool RenderWindow::DrawExplosionPieces()
 		inc =0.0f;
 		return true;
 	}
-	glPushMatrix();
 	for (int j=0, i=0; j<nTriangles;j++)
 	{
-
+		glPushMatrix();
 		Corodinates = m_TranslationPos[j];
 		Corodinates *=inc;
-		glTranslatef(Corodinates.x, Corodinates.y, 0);
+		glTranslatef(Corodinates.x, Corodinates.y, 0.0f);
 		glBegin(GL_LINE_STRIP);
 
 		Corodinates = m_ExplosionVertices[0];
@@ -390,8 +408,8 @@ bool RenderWindow::DrawExplosionPieces()
 
 		i += 2;
 		glEnd();
+		glPopMatrix();
 	}
-	glPopMatrix();
 	inc += 0.2 ;
 	if(inc > fTotalInterval)
 	{

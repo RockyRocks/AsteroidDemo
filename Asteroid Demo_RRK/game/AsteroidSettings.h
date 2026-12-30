@@ -1,7 +1,7 @@
 #ifndef __GAMESETTINGS_H
 #define __GAMESETTINGS_H
 
-static enum DIFFICULTY
+enum DIFFICULTY
 {
 	NORMAL,
 	HARD

@@ -23,7 +23,7 @@ void ScoreState::start()
 	Engine::GetInstance()->getGuiSystem()->SelectPage(ID_SCORE_PAGE.getStr());
 	
 	LoadCurrentScores();
-	if(m_nGameMode == 1)
+	if(m_nGameMode == 0)
 	{
 		CheckforHighScore(m_Player1, m_EasyModeScoreP1);
 		CheckforHighScore(m_Player2, m_EasyModeScoreP2);
@@ -50,8 +50,8 @@ void ScoreState::processInput()
 {
 	if(m_pController != NULL)
 	{
-		m_pController->Update();
-		if(m_pController->ActionKeysActive(ACTIONS_QUIT ,false))
+		if(m_pController->ActionKeysActive(ACTIONS_QUIT, false) ||
+		   m_pController->ActionKeysActive(ACTIONS_SPACE, false))
 		{
 			// go back to title screen
 			StateManager::GetInstance()->makeCurrentState(ID_TITLE_STATE.getHashValue());
@@ -185,21 +185,31 @@ The function is to read the line from the script
 */
 const int ScoreState::Readtheline(ifstream *fin, char *pOutputStr, const int &nStrSize)
 {
-	char cLineBuffer[256], cFormattedBuff[256];
-	int nLengthOfLine, nNewLength;
-
-	fin->getline(cLineBuffer, sizeof(cLineBuffer));
-	nLengthOfLine = fin->gcount();
-
-	if (nLengthOfLine==0 || nLengthOfLine==1)return 0;
-	nLengthOfLine--;
-	if((cLineBuffer[0] == '/') &&(cLineBuffer[1] == '/')) //check for comments
-	{
+	if (!fin || !pOutputStr || nStrSize <= 0)
 		return 0;
-	}
-	nNewLength = TrimString(nLengthOfLine, cLineBuffer, cFormattedBuff);
-	nLengthOfLine = RemoveSpaces(nNewLength, cFormattedBuff, cLineBuffer);
-	strcpy_s(pOutputStr, nStrSize,cLineBuffer);
+
+	std::string line;
+	if (!std::getline(*fin, line))
+		return 0;
+
+	if (!line.empty() && line[line.size() - 1] == '\r')
+		line.erase(line.size() - 1);
+
+	if (line.empty())
+		return 0;
+
+	if (line.size() >= 256)
+		line.resize(255);
+
+	if (line.size() >= 2 && line[0] == '/' && line[1] == '/') //check for comments
+		return 0;
+
+	char cLineBuffer[256], cFormattedBuff[256];
+	strcpy_s(cLineBuffer, sizeof(cLineBuffer), line.c_str());
+
+	int nNewLength = TrimString(static_cast<int>(line.size()), cLineBuffer, cFormattedBuff);
+	int nLengthOfLine = RemoveSpaces(nNewLength, cFormattedBuff, cLineBuffer);
+	strcpy_s(pOutputStr, nStrSize, cLineBuffer);
 	return nLengthOfLine;
 }
 
@@ -208,35 +218,20 @@ The function check for comments and eliminate from the string // and /*
 */
 const int ScoreState::TrimString(const int &nStrlength, const char *pInputStr, char *pOutStr)
 {
-	int nlen1 =  nStrlength;
-	int nlen2 = nStrlength;
-	char cComment[] = "/*";
-	char cSlash[] = "//";
-	char cTemp[256];
+	std::string s(pInputStr, (nStrlength > 0) ? nStrlength : 0);
+	size_t slashPos = s.find("//");
+	if (slashPos != std::string::npos)
+		s.erase(slashPos);
 
-	strcpy_s(cTemp, pInputStr);
-	if(strstr(pInputStr, cSlash))
-	{
-		nlen2 = strcspn(cTemp,cSlash);
-		if(nlen2 != nlen1)
-		{
-			strncpy_s(cTemp, pInputStr, nlen2);
-			nlen1 = nlen2;
-		}
-	}
+	size_t blockPos = s.find("/*");
+	if (blockPos != std::string::npos)
+		s.erase(blockPos);
 
-	if(strstr(pInputStr, cComment))
-	{
-		nlen2 = strcspn(cTemp, "/*");
-		if(nlen2 != nlen1)
-		{
-			strncpy_s(cTemp, pInputStr, nlen2);
-		}
-	}
+	if (s.size() >= 256)
+		s.resize(255);
 
-	strcpy_s(pOutStr, 256, cTemp);
-	return nlen2;
-
+	strcpy_s(pOutStr, 256, s.c_str());
+	return static_cast<int>(s.size());
 }
 
 /*
@@ -261,23 +256,21 @@ The function gets the data from the string e.g a =10
 */
 const int ScoreState::GetValue(const int &nStrlength, const char *pInputStr, char *pOutStr)
 {
-	char equal[] ="=";
-	int  nPos =0;
-	int  nLen =0;
-
-	if(strstr(pInputStr, equal))
+	const char *eq = strchr(pInputStr, '=');
+	if (eq != NULL)
 	{
-		int j=0;
-		nPos =strcspn(pInputStr,equal);
-		for (int nIndex =(nPos +1); nIndex< nStrlength;nIndex++)
+		int nPos = static_cast<int>(eq - pInputStr);
+		int j = 0;
+		for (int nIndex = nPos + 1; nIndex < nStrlength; nIndex++)
 		{
 			pOutStr[j] = pInputStr[nIndex];
 			j++;
 		}
-		pOutStr[j] = '\0' ;
-		nLen = j;
+		pOutStr[j] = '\0';
+		return j;
 	}
-	return nLen;
+	pOutStr[0] = '\0';
+	return 0;
 }
 
 /*
@@ -285,14 +278,14 @@ This function is to convert the string to lower case
 */
 void ScoreState::ToLowerCase(const char *pIpStr, char *pOpstr)
 {
-	if(pIpStr != NULL)
+	if(pIpStr != NULL && pOpstr != NULL)
 	{
 		int i;
 		for (i = 0; pIpStr[i] != '\0'; i++)
 		{
-			pOpstr[i] = tolower(pIpStr[i]);
+			pOpstr[i] = static_cast<char>(tolower(static_cast<unsigned char>(pIpStr[i])));
 		}
-		pOpstr[i++] = '\0';
+		pOpstr[i] = '\0';
 	}
 }
 
@@ -301,37 +294,38 @@ string ScoreState::NumtoString(const int &val, const bool bTrimStr)
 	ostringstream opStr;
 	if(bTrimStr)
 	{
-		opStr<<val;
-		return (opStr.str());
+		opStr << val;
+		return opStr.str();
 	}
-	if(val >9999)
+	int clampedVal = (val < 0) ? 0 : val;
+	if(clampedVal >= 10000)
 	{
-		opStr<<val;
+		opStr << clampedVal;
 	}
-	else if((val >999) &&(val < 9999))
+	else if(clampedVal >= 1000)
 	{
-		opStr<<"0"<<val;
+		opStr << "0" << clampedVal;
 	}
-	else if((val >99) &&(val < 999))
+	else if(clampedVal >= 100)
 	{
-		opStr<<"00"<<val;
+		opStr << "00" << clampedVal;
 	}
-	else if((val >9) &&(val < 99))
+	else if(clampedVal >= 10)
 	{
-		opStr<<"000"<<val;
+		opStr << "000" << clampedVal;
 	}
-	else if(val <10)
+	else
 	{
-		opStr<<"0000"<<val;
+		opStr << "0000" << clampedVal;
 	}
-	return (opStr.str());
+	return opStr.str();
 }
 
 const int ScoreState::AssginCurrentScore(ifstream *fin, const int &nTotalParams, PlayerScore &Player1,
 										 PlayerScore &Player2, const bool bCurrentScore)
 {
 	int nCount = 0;
-	while (!fin->eof())
+	while (fin->good())
 	{
 		if(nCount == nTotalParams)
 		{
@@ -339,13 +333,15 @@ const int ScoreState::AssginCurrentScore(ifstream *fin, const int &nTotalParams,
 		}
 		else
 		{
-			char cReadChar[256], cForMattedOutput[256];
+			char cReadChar[256] = {0}, cForMattedOutput[256] = {0};
 			int nLengthOfLine = Readtheline(fin, cReadChar, sizeof(cReadChar));
 			if(nLengthOfLine == 0)continue;
 			nLengthOfLine = GetValue(nLengthOfLine, cReadChar, cForMattedOutput);
+			if(nLengthOfLine <= 0)continue;
 			istrstream streamin (cForMattedOutput, nLengthOfLine );
-			int temp;
-			streamin>>temp;
+			int temp = 0;
+			if (!(streamin >> temp))
+				continue;
 			if(nCount ==0)
 			{
 				Player1.SetScore(temp);

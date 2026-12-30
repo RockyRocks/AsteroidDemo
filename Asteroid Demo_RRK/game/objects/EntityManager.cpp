@@ -1,11 +1,13 @@
 #include "EntityManager.h"
 
 EntityManager::EntityManager(void)
+: m_pCurrentInstance(NULL)
 {
 }
 
 EntityManager::~EntityManager(void)
 {
+	stop();
 	m_Entities.clear();
 }
 
@@ -47,6 +49,7 @@ void EntityManager::stop()
 		++it;
 	}
 	m_VertexInstances.clear();
+	m_pCurrentInstance = NULL;
 }
 
 VertexList * EntityManager::getCurrentVertexInstancePointer()
@@ -57,12 +60,13 @@ VertexList * EntityManager::getCurrentVertexInstancePointer()
 void EntityManager::registerEntity(IEntity *ent)
 {
 	assert(ent != NULL);
-	m_Entities.insert(EntityMapEntry(ent->getEntityId(), ent));
+	if (ent != NULL)
+		m_Entities.insert(EntityMapEntry(ent->getEntityId(), ent));
 }
 void EntityManager::removeEntity(unsigned long entityId)
 {
 	assert(entityId != 0);
-	EntityMap::iterator it = m_Entities.begin();
+	EntityMap::iterator it = m_Entities.find(entityId);
 
 	if(it != m_Entities.end())
 		m_Entities.erase(it);
@@ -81,6 +85,9 @@ IEntity * EntityManager::getEntity(unsigned long entityId)
 
 bool EntityManager::loadVertexFile(const char *file, VertexList *outVertexList)
 {
+	if (!file || !outVertexList)
+		return false;
+
 	std::ifstream in(file);
 	std::string inLine;
 
@@ -88,14 +95,12 @@ bool EntityManager::loadVertexFile(const char *file, VertexList *outVertexList)
 	{
 		while(getline(in, inLine))
 		{
-			std::istringstream line(inLine);
-			std::string s;
-
-			if(inLine[0] == 'v')
+			if (!inLine.empty() && inLine[0] == 'v')
 			{
-					// process vertices
-					float x,y;
-					line >> s >> x >> y;
+				std::istringstream line(inLine);
+				std::string s;
+				float x = 0.0f, y = 0.0f;
+				if (line >> s >> x >> y)
 					outVertexList->push_back(Vector2f(x,y));
 			}
 		}

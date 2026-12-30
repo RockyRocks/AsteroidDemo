@@ -2,10 +2,10 @@
 #define __IENTITY_H
 
 #include <vector>
-#include "..\..\game\physics\CollisionPrimitives.h"
-#include "..\..\common\utils\Mathlib.h"
-#include "..\..\common\utils\ColourRGBA.h"
-#include "..\..\Engine\engine.h"
+#include "../../game/physics/CollisionPrimitives.h"
+#include "../../common/utils/MathLib.h"
+#include "../../common/utils/ColourRGBA.h"
+#include "../../engine/Engine.h"
 
 using namespace MathLib;
 
@@ -14,7 +14,7 @@ class PhysCollidable;
 
 typedef std::vector<Vector2f> VertexList;
 
-static const enum STATE
+enum STATE
 {
 	ALIVE,
 	DEAD,

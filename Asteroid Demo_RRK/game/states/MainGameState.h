@@ -88,9 +88,9 @@ private:
 	Random m_Rng;
 	bool m_bNewGame;
 
-	// 9 rounds, with 6 levels each
-	Round m_Round[9];
-	// 9 rounds = 10 enemies (because we're starting from 2 enemies each round)
+	// MAX_ROUNDS (10) rounds, with 6 levels each
+	Round m_Round[MAX_ROUNDS];
+	// 10 enemies (because we're starting from 2 enemies each round)
 	IEntity * m_pEnemyArray[10];
 
 	typedef std::vector<CollisionPrimitive*> CollisionPrimitiveList;

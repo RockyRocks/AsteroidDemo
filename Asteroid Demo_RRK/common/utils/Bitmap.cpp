@@ -1,4 +1,6 @@
 #include "Bitmap.h"
+#include <cstdlib>
+#include <cstring>
 
 //basic constructor
 Bitmap::Bitmap()
@@ -19,10 +21,12 @@ Bitmap::~Bitmap()
     if(colours!=0) 
 	{
         delete[] colours;
+		colours = 0;
     }
     if(data!=0) 
 	{
         delete[] data;
+		data = 0;
     }
 }
 
@@ -31,19 +35,26 @@ Bitmap::~Bitmap()
 bool Bitmap::loadBMP(char *file) 
 {
     FILE *in;                  //file stream for reading
-    char *tempData;       //temp storage for image data
-    int numColours;            //total available colours
+    char *tempData;            //temp storage for image data
 
     //bitmap is not loaded yet
     loaded=false;
-    //make sure memory is not lost
+    //make sure memory is not lost or double-freed on reload failure
     if(colours!=0) 
 	{
         delete[] colours;
+        colours = 0;
     }
     if(data!=0) 
 	{
         delete[] data;
+        data = 0;
+    }
+
+    if(file == NULL)
+    {
+        error = "File not found";
+        return false;
     }
 
     //open the file for reading in binary mode
@@ -53,13 +64,16 @@ bool Bitmap::loadBMP(char *file)
     if(in==NULL) 
 	{
         error="File not found";
-        fclose(in);
         return false;
     }
 
     //read in the entire BITMAPFILEHEADER
-    fread(&bmfh,sizeof(BitmapFileHeader),1,in);
-	cout << "sizeof(BitmapFileHeader)=" << sizeof(BitmapFileHeader) << endl;
+    if(fread(&bmfh,sizeof(BitmapFileHeader),1,in) != 1)
+    {
+        error="Failed to read bitmap file header";
+        fclose(in);
+        return false;
+    }
     //check for the magic number that says this is a bitmap
     if(bmfh.bfType!=BITMAP_MAGIC_NUMBER) 
 	{
@@ -69,74 +83,75 @@ bool Bitmap::loadBMP(char *file)
     }
 
     //read in the entire BITMAPINFOHEADER
-    fread(&bmih,sizeof(BitmapInfoHeader),1,in);
-	cout << "sizeof(BitmapInfoHeader)=" << sizeof(BitmapInfoHeader) << endl;
+    if(fread(&bmih,sizeof(BitmapInfoHeader),1,in) != 1)
+    {
+        error="Failed to read bitmap info header";
+        fclose(in);
+        return false;
+    }
 
     //save the width, height and bits per pixel for external use
     width=bmih.biWidth;
     height=bmih.biHeight;
     bpp=bmih.biBitCount;
-	cout << "biBitCount      =" << bmih.biBitCount << endl;
-	cout << "biClrImportant  =" << bmih.biClrImportant << endl;
-	cout << "biClrUsed       =" << bmih.biClrUsed << endl;
-	cout << "biCompression   =" << bmih.biCompression << endl;
-	cout << "biHeight        =" << bmih.biHeight << endl;
-	cout << "biPlanes        =" << bmih.biPlanes << endl;
-	cout << "biSize          =" << bmih.biSize << endl;
-	cout << "biSizeImage     =" << bmih.biSizeImage << endl;
-	cout << "biWidth         =" << bmih.biWidth << endl;
-	cout << "biXPelsPerMeter =" << bmih.biXPelsPerMeter << endl;
-	cout << "biYPelsPerMeter =" << bmih.biYPelsPerMeter << endl;
 
-    //calculate the size of the image data with padding
-    dataSize=(width*height*(unsigned int)(bmih.biBitCount/8.0));
-
-    //calculate the number of available colours
-    numColours=1<<bmih.biBitCount;
-
-    //if the bitmap is not 8 bits per pixel or more
-    //return in error
-    if(bpp<8) 
-	{
-        error="File is not 8 or 24 bits per pixel";
+    if(width <= 0 || height == 0 || (bpp != 8 && bpp != 24) || bmih.biCompression != 0)
+    {
+        error="File is not uncompressed 8 or 24 bits per pixel";
         fclose(in);
         return false;
     }
 
+    unsigned int absHeight = static_cast<unsigned int>(std::abs(height));
+    byteWidth = padWidth = static_cast<unsigned int>(width) * (static_cast<unsigned int>(bpp) / 8u);
+    while(padWidth % 4 != 0)
+    {
+        padWidth++;
+    }
+
+    //size of padded source pixel data on disk
+    dataSize = padWidth * absHeight;
+
     //load the palette for 8 bits per pixel
     if(bpp==8) 
 	{
-    	colours=new RGBQuad[numColours];
-    	fread(colours,sizeof(RGBQuad),numColours,in);
+        unsigned int numColours = (bmih.biClrUsed > 0 && bmih.biClrUsed <= 256) ? bmih.biClrUsed : 256u;
+        colours = new RGBQuad[256];
+        std::memset(colours, 0, sizeof(RGBQuad) * 256);
+        if(fread(colours, sizeof(RGBQuad), numColours, in) != numColours)
+        {
+            error="Failed to read bitmap palette";
+            delete[] colours;
+            colours = 0;
+            fclose(in);
+            return false;
+        }
+    }
+
+    //seek to start of pixel data
+    if(fseek(in, static_cast<long>(bmfh.bfOffBits), SEEK_SET) != 0)
+    {
+        error="Failed to seek to bitmap pixel data";
+        fclose(in);
+        return false;
     }
 
     //set up the temporary buffer for the image data
     tempData=new char[dataSize];
 
-    //exit if there is not enough memory
-    if(tempData==NULL) 
-	{
-        error="Not enough memory to allocate a temporary buffer";
+    //read in the entire image
+    if(fread(tempData,sizeof(char),dataSize,in) != dataSize)
+    {
+        error="Failed to read bitmap pixel data";
+        delete[] tempData;
         fclose(in);
         return false;
     }
 
-    //read in the entire image
-    fread(tempData,sizeof(char),dataSize,in);
-
     //close the file now that we have all the info
     fclose(in);
 
-    //calculate the width of the final image in bytes
-    byteWidth=padWidth=(int)((float)width*(float)bpp/8.0);
-
-    //adjust the width for padding as necessary
-    while(padWidth%4!=0) 
-	{
-        padWidth++;
-    }
-
-    //change format from GBR to RGB
+    //change format from BGR/indexed to RGB
     if(bpp==8)
 	{
     	loaded=convert8(tempData);
@@ -149,10 +164,11 @@ bool Bitmap::loadBMP(char *file)
     //clean up memory
     delete[] tempData;
 
-    //bitmap is now loaded
-    error="Bitmap loaded";
+    if(loaded)
+        error="Bitmap loaded";
+    else
+        error="Failed to convert bitmap data";
 
-    //return success
     return loaded;
 }
 
@@ -163,64 +179,35 @@ void Bitmap::reset(void)
     colours=0;
     data=0;
     error="";
+    width=0;
+    height=0;
+    bpp=0;
+    byteWidth=0;
+    padWidth=0;
+    dataSize=0;
+    std::memset(&bmfh, 0, sizeof(bmfh));
+    std::memset(&bmih, 0, sizeof(bmih));
 }
 
 bool Bitmap::convert24(char* tempData) 
 {
-	int offset,diff;
+    int absHeight = std::abs(height);
+    unsigned int dstSize = static_cast<unsigned int>(width) * static_cast<unsigned int>(absHeight) * RGB_BYTE_SIZE;
+    data = new char[dstSize];
 
-	diff=width*height*RGB_BYTE_SIZE;
-    //allocate the buffer for the final image data
-    data=new char[diff];
+    for(int y = 0; y < absHeight; ++y)
+    {
+        int dstY = (height > 0) ? y : (absHeight - 1 - y);
+        unsigned int srcRow = static_cast<unsigned int>(y) * padWidth;
+        unsigned int dstRow = static_cast<unsigned int>(dstY) * static_cast<unsigned int>(width) * RGB_BYTE_SIZE;
 
-    //exit if there is not enough memory
-    if(data==NULL) 
-	{
-        error="Not enough memory to allocate an image buffer";
-        delete[] data;
-        return false;
-    }
-
-    if(height>0) 
-	{
-        offset=padWidth-byteWidth;
-        //count backwards so you start at the front of the image
-        for(int i=0;i<(int)dataSize;i+=3) 
-		{
-            //jump over the padding at the start of a new line
-            if((i+1)%padWidth==0) 
-			{
-                i+=offset;
-            }
-            //transfer the data
-            *(data+i+2)=*(tempData+i);
-            *(data+i+1)=*(tempData+i+1);
-            *(data+i)=*(tempData+i+2);
-        }
-    }
-
-    //image parser for a forward image
-    else 
-	{
-        offset=padWidth-byteWidth;
-        int j=dataSize-3;
-        //count backwards so you start at the front of the image
-		//here you can start from the back of the file or the front,
-		//after the header  The only problem is that some programs
-		//will pad not only the data, but also the file size to
-		//be divisible by 4 bytes.
-        for(int i=0;i<(int)dataSize;i+=3)
-		{
-            //jump over the padding at the start of a new line
-            if((i+1)%padWidth==0) 
-			{
-                i+=offset;
-            }
-            //transfer the data
-            *(data+j+2)=*(tempData+i);
-            *(data+j+1)=*(tempData+i+1);
-            *(data+j)=*(tempData+i+2);
-            j-=3;
+        for(int x = 0; x < width; ++x)
+        {
+            unsigned int srcIdx = srcRow + static_cast<unsigned int>(x) * 3u;
+            unsigned int dstIdx = dstRow + static_cast<unsigned int>(x) * 3u;
+            data[dstIdx]     = tempData[srcIdx + 2];
+            data[dstIdx + 1] = tempData[srcIdx + 1];
+            data[dstIdx + 2] = tempData[srcIdx];
         }
     }
 
@@ -229,58 +216,26 @@ bool Bitmap::convert24(char* tempData)
 
 bool Bitmap::convert8(char* tempData) 
 {
-	int offset,diff;
-
-	diff=width*height*RGB_BYTE_SIZE;
-    //allocate the buffer for the final image data
-    data=new char[diff];
-
-    //exit if there is not enough memory
-    if(data==NULL) 
-	{
-        error="Not enough memory to allocate an image buffer";
-        delete[] data;
+    if(colours == 0)
         return false;
-    }
 
-    if(height>0) 
-	{
-        offset=padWidth-byteWidth;
-        int j=0;
-        //count backwards so you start at the front of the image
-        for(int i=0;i<(int)dataSize*RGB_BYTE_SIZE;i+=3)
-		{
-            //jump over the padding at the start of a new line
-            if((i+1)%padWidth==0)
-			{
-                i+=offset;
-            }
-            //transfer the data
-            *(data+i)=colours[*(tempData+j)].rgbRed;
-            *(data+i+1)=colours[*(tempData+j)].rgbGreen;
-            *(data+i+2)=colours[*(tempData+j)].rgbBlue;
-            j++;
-        }
-    }
+    int absHeight = std::abs(height);
+    unsigned int dstSize = static_cast<unsigned int>(width) * static_cast<unsigned int>(absHeight) * RGB_BYTE_SIZE;
+    data = new char[dstSize];
 
-    //image parser for a forward image
-    else 
-	{
-        offset=padWidth-byteWidth;
-        int j=dataSize-1;
-        //count backwards so you start at the front of the image
-        for(int i=0;i<(int)dataSize*RGB_BYTE_SIZE;i+=3)
-		{
-            //jump over the padding at the start of a new line
-            if((i+1)%padWidth==0) 
-			{
-                i+=offset;
-            }
-            //transfer the data
-            *(data+i)=colours[*(tempData+j)].rgbRed;
-            *(data+i+1)=colours[*(tempData+j)].rgbGreen;
-            *(data+i+2)=colours[*(tempData+j)].rgbBlue;
-            j--;
+    for(int y = 0; y < absHeight; ++y)
+    {
+        int dstY = (height > 0) ? y : (absHeight - 1 - y);
+        unsigned int srcRow = static_cast<unsigned int>(y) * padWidth;
+        unsigned int dstRow = static_cast<unsigned int>(dstY) * static_cast<unsigned int>(width) * RGB_BYTE_SIZE;
+
+        for(int x = 0; x < width; ++x)
+        {
+            unsigned char idx = static_cast<unsigned char>(tempData[srcRow + static_cast<unsigned int>(x)]);
+            unsigned int dstIdx = dstRow + static_cast<unsigned int>(x) * 3u;
+            data[dstIdx]     = colours[idx].rgbRed;
+            data[dstIdx + 1] = colours[idx].rgbGreen;
+            data[dstIdx + 2] = colours[idx].rgbBlue;
         }
     }
 

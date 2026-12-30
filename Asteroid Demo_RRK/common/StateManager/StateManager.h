@@ -3,8 +3,8 @@
 
 #include <map>
 #include "IState.h"
-#include "..\utils\HashedString.h"
-#include "..\utils\Singleton.h"
+#include "../utils/HashedString.h"
+#include "../utils/Singleton.h"
 
 typedef std::map<unsigned long, IState*> StateMap;
 // StateManager Description
@@ -14,7 +14,7 @@ typedef std::map<unsigned long, IState*> StateMap;
 // and then add them to the state manager for use by the engine
 class StateManager : public Singleton<StateManager>
 {
-	friend Singleton<StateManager>;
+	friend class Singleton<StateManager>;
 
 public:
 	void stop();
@@ -29,7 +29,7 @@ private:
 	StateManager();
 	~StateManager();
 	StateManager(const StateManager&);
-	StateManager& operator=(const StateManager);
+	StateManager& operator=(const StateManager&);
 
 	StateMap m_States;
 	IState *m_pCurrentState;

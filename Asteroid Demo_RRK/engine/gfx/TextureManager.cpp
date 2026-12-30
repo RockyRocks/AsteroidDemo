@@ -68,84 +68,68 @@ void TextureManager::start()
 
 GLuint TextureManager::getTexture(std::string &fname)
 {
-	Utils::toLowerCase(fname);
+	std::string key = fname;
+	Utils::toLowerCase(key);
+
+	TextureHandleMap::iterator it = m_TextureHandles.find(key);
+	if (it != m_TextureHandles.end())
+		return it->second;
 
 	std::string imgdir = Utils::getResourcesDir("\\images\\");
-	imgdir.append(fname);
+	imgdir.append(key);
 
-	GLuint h;// = loadTexture(imgdir.c_str(), GL_LINEAR);
+	GLuint h = 0;
 
-	if(strstr(fname.c_str(), "alpha") != NULL)
+	if(strstr(key.c_str(), "alpha") != NULL)
 	{
 		// has alpha in the name, load as alpha texture
 		h = loadAlphaTexture(imgdir.c_str(), GL_LINEAR);
 	}
 	else
 	{
-		h = loadTexture(imgdir.c_str(), GL_LINEAR);
+		h = loadTexture(imgdir.c_str(), GL_LINEAR_MIPMAP_LINEAR);
 	}
 
-	// add it to the map
-	m_TextureHandles[fname] = h;
+	if (h != 0)
+		m_TextureHandles[key] = h;
 
 	return h;
 }
 
 GLuint TextureManager::getTexture(const char *texturename)
 {
-	std::string fname;
-	fname.append(texturename);
-	Utils::toLowerCase(fname);
+	if (!texturename)
+		return 0;
 
-	std::string imgdir = Utils::getResourcesDir("\\images\\");
-	imgdir.append(fname);
-
-	GLuint h;// = loadTexture(imgdir.c_str(), GL_LINEAR);
-
-
-	if(strstr(fname.c_str(), "alpha") != NULL)
-	{
-		// has alpha in the name, load as alpha texture
-		h = loadAlphaTexture(imgdir.c_str(), GL_LINEAR);
-	}
-	else
-	{
-		h = loadTexture(imgdir.c_str(), GL_LINEAR);
-	}
-
-	// add it to the map
-	m_TextureHandles[fname] = h;
-
-	return h;
-	
+	std::string fname(texturename);
+	return getTexture(fname);
 }
 
 GLuint TextureManager::findHandle(const std::string &fname)
 {
-	GLuint h;
 	TextureHandleMap::iterator it = m_TextureHandles.find(fname);
+	if(it != m_TextureHandles.end())
+		return it->second;
 
-	if(it == m_TextureHandles.end())
-	{
-		h = m_TextureHandles["default.bmp"];
-	}
-	else
-		h = m_TextureHandles[fname];
+	TextureHandleMap::iterator defIt = m_TextureHandles.find("default.bmp");
+	if(defIt != m_TextureHandles.end())
+		return defIt->second;
 
-	return h;
+	return 0;
 }
 
 GLuint TextureManager::loadTexture(const char *texturename, GLint filterparam)
 {
-	GLuint h;
+	GLuint h = 0;
 
 	Image image;
+	if (!image.Load(texturename))
+		return 0;
 
-	image.Load(texturename);
 	glGenTextures(1, &h);
 	glBindTexture(GL_TEXTURE_2D, h);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filterparam);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filterparam);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	image.gluBuild2DMipmaps();
 	image.Free();
 
@@ -154,16 +138,18 @@ GLuint TextureManager::loadTexture(const char *texturename, GLint filterparam)
 
 GLuint TextureManager::loadAlphaTexture(const char *texturename, GLint filterparam)
 {
-	GLuint h;
+	GLuint h = 0;
 
 	Image image;
+	if (!image.Load(texturename))
+		return 0;
 
-	image.Load(texturename);
 	image.SetFormat(image.ALPHA);
+	image.ScaleImagePow2();
 	glGenTextures(1, &h);
 	glBindTexture(GL_TEXTURE_2D, h);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filterparam);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filterparam);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	image.glTexImage2D(0);
 	image.Free();
 
